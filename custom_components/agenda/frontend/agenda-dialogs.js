@@ -30,6 +30,17 @@ const addMinutes = (hhmm, minutes) => wallTime(wm(`2000-01-01T${hhmm}`) + minute
 const minutesOf = (hhmm) => wm(`2000-01-01T${hhmm}`) - wm("2000-01-01T00:00");
 const kinds = await import(`./agenda-kinds.js${V}`);
 const { PREHEAT_STYLES, outdoorOptions, preheatSection, preheatSettings } = await import(`./agenda-preheat.js${V}`);
+const { isHomeAssistantMacApp, renderTimeInput } = await import(`./agenda-time-input.js${V}`);
+const IS_HOME_ASSISTANT_MAC_APP = isHomeAssistantMacApp(navigator.userAgent, navigator.maxTouchPoints);
+const timeInput = (attribute, key, value, required = false) =>
+  renderTimeInput({
+    isMacApp: IS_HOME_ASSISTANT_MAC_APP,
+    attribute,
+    key,
+    value,
+    required,
+    escapeHtml: esc,
+  });
 
 export class Dialog {
   constructor(host, { title, wide = false }) {
@@ -474,7 +485,7 @@ export function eventEditor(host, opts) {
           : "";
         const input = anchor
           ? `<input type="number" class="inp num" step="5" min="${-SUN_LIMIT}" max="${SUN_LIMIT}" data-offset="${which}" value="${Number(anchor.offset) || 0}" title="${esc(T.offset_min)}">`
-          : `<input type="time" class="inp" step="300" data-w="${key}" value="${f[key]}">`;
+          : timeInput("w", key, f[key], true);
         const info = anchor
           ? `<small class="hint">${esc(T.sun_on(timeOf(which), fmtDay(wm(f.date), T._lang, { day: "numeric", month: "short" })))}</small>`
           : "";
@@ -483,7 +494,7 @@ export function eventEditor(host, opts) {
           ? `<div class="sunlim">${["not_before", "not_after"]
               .map(
                 (k) =>
-                  `<label><span>${esc(T[k])}</span><input type="time" class="inp" step="300" data-lim="${which}:${k}" value="${esc(anchor[k] || "")}"></label>`,
+                  timeInput("lim", `${which}:${k}`, anchor[k] || ""),
               )
               .join("")}</div>`
           : "";
@@ -899,6 +910,11 @@ export function eventEditor(host, opts) {
 
   dlg.$("[data-save]").addEventListener("click", () =>
     dlg.run(async () => {
+      const invalidTime = dlg.$$("input[data-time]").find((input) => !input.checkValidity());
+      if (invalidTime) {
+        invalidTime.focus();
+        throw new Error(T.time_format);
+      }
       const out = build();
       if (occ && st.scope === "once") {
         const { id, ...rest } = out;
@@ -1405,6 +1421,7 @@ export const DIALOG_STYLES = `
   .sunlim .inp { width: 112px; }
   .fld.bound select.inp { flex: 1 1 auto; min-width: 0; }
   .fld.bound input.inp { flex: 0 0 auto; width: auto; }
+  .fld.bound input.time-text { width: 6.5em; text-align: center; font-variant-numeric: tabular-nums; }
   .fld.bound .inp.num { width: 72px; }
   .cond { margin: 8px 0; }
   .cond .grow { flex: 1; min-width: 0; }
