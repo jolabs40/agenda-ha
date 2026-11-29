@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   areEventTimesValid,
+  canChangeSunAnchor,
   canUseSunAnchor,
   isHomeAssistantMacApp,
   isValidTime,
   renderTimeInput,
   shouldDeferWhenRerender,
+  timeFieldKey,
 } from "../custom_components/agenda/frontend/agenda-time-input.js";
 
 const macCompanionUserAgent =
@@ -89,7 +91,9 @@ test("defers rerendering a Mac event section only when a time field has focus", 
   assert.equal(shouldDeferWhenRerender(true, section, focusedTime), true);
   assert.equal(shouldDeferWhenRerender(true, section, focusedOther), false);
   assert.equal(shouldDeferWhenRerender(true, section, outside), false);
+  assert.equal(shouldDeferWhenRerender(true, section, outside, true), true);
   assert.equal(shouldDeferWhenRerender(false, section, focusedTime), false);
+  assert.equal(shouldDeferWhenRerender(false, section, outside, true), false);
 });
 
 test("requires a valid fixed fallback before selecting a sun anchor in the Mac app", () => {
@@ -97,4 +101,15 @@ test("requires a valid fixed fallback before selecting a sun anchor in the Mac a
   assert.equal(canUseSunAnchor(true, "9:00"), false);
   assert.equal(canUseSunAnchor(true, ""), false);
   assert.equal(canUseSunAnchor(false, "9:00"), true);
+});
+
+test("blocks solar offset changes while a Mac time bound is invalid", () => {
+  assert.equal(canChangeSunAnchor(true, ["", "09:30"]), true);
+  assert.equal(canChangeSunAnchor(true, ["bad"]), false);
+  assert.equal(canChangeSunAnchor(false, ["bad"]), true);
+});
+
+test("maps start and end controls to their draft fields", () => {
+  assert.equal(timeFieldKey("start"), "t1");
+  assert.equal(timeFieldKey("end"), "t2");
 });

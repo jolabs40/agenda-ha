@@ -16,9 +16,16 @@ export function areEventTimesValid({ isMacApp, allDay, start, end, sunBounds = [
 export function canUseSunAnchor(isMacApp, fallbackTime) {
   return !isMacApp || isValidTime(fallbackTime);
 }
+export function canChangeSunAnchor(isMacApp, bounds) {
+  return !isMacApp || bounds.every((time) => !time || isValidTime(time));
+}
 
-export function shouldDeferWhenRerender(isMacApp, section, activeElement) {
-  return isMacApp && section.contains(activeElement) && activeElement.matches("input[data-time]");
+export function timeFieldKey(which) {
+  return which === "start" ? "t1" : "t2";
+}
+
+export function shouldDeferWhenRerender(isMacApp, section, activeElement, pointerDown = false) {
+  return isMacApp && (pointerDown || (section.contains(activeElement) && activeElement.matches("input[data-time]")));
 }
 
 export function isHomeAssistantMacApp(userAgent, maxTouchPoints) {
