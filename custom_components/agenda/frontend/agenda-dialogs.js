@@ -30,6 +30,25 @@ const addMinutes = (hhmm, minutes) => wallTime(wm(`2000-01-01T${hhmm}`) + minute
 const minutesOf = (hhmm) => wm(`2000-01-01T${hhmm}`) - wm("2000-01-01T00:00");
 const kinds = await import(`./agenda-kinds.js${V}`);
 const { PREHEAT_STYLES, outdoorOptions, preheatSection, preheatSettings } = await import(`./agenda-preheat.js${V}`);
+const {
+  areEventTimesValid,
+  canChangeSunAnchor,
+  canUseSunAnchor,
+  isHomeAssistantMacApp,
+  renderTimeInput,
+  shouldDeferWhenRerender,
+  timeFieldKey,
+} = await import(`./agenda-time-input.js${V}`);
+const IS_HOME_ASSISTANT_MAC_APP = isHomeAssistantMacApp(navigator.userAgent, navigator.maxTouchPoints);
+const timeInput = (attribute, key, value, required = false) =>
+  renderTimeInput({
+    isMacApp: IS_HOME_ASSISTANT_MAC_APP,
+    attribute,
+    key,
+    value,
+    required,
+    escapeHtml: esc,
+  });
 
 export class Dialog {
   constructor(host, { title, wide = false }) {
@@ -47,7 +66,7 @@ export class Dialog {
         <button class="ic" data-close title="${esc(closeLabel)}"><ha-icon icon="mdi:close"></ha-icon></button></header>
       <div class="dlg-body">${body}</div>
       <footer class="dlg-foot">${footer}</footer>
-      <div class="dlg-error" hidden></div>
+      <div class="dlg-error" role="alert" aria-live="assertive" aria-atomic="true" hidden></div>
     </div>`;
     this.root = root;
     this.host.appendChild(root);
@@ -429,6 +448,10 @@ export function eventEditor(host, opts) {
     <button class="btn primary" data-save>${esc(T.save)}</button>`;
 
   dlg.open(body, footer, agendaChip(), T.close);
+  const clearTimeError = () => {
+    const message = dlg.$(".dlg-error").textContent;
+    if (message === T.time_format || message === `${T.error} : ${T.time_format}`) dlg.error("");
+  };
 
   const calendars = () =>
     Object.values(hass.states)
@@ -436,6 +459,8 @@ export function eventEditor(host, opts) {
       .sort((a, b) => friendlyName(hass, a.entity_id).localeCompare(friendlyName(hass, b.entity_id)));
 
   // sections re-render independently
+  let whenRefreshPending = false;
+  let whenPointerDown = false;
   const sections = {
     state() {
       const sec = dlg.$('[data-sec="state"]');
@@ -457,13 +482,26 @@ export function eventEditor(host, opts) {
     },
     when() {
       const sec = dlg.$('[data-sec="when"]');
+      const root = sec.getRootNode();
+      if (
+        shouldDeferWhenRerender(
+          IS_HOME_ASSISTANT_MAC_APP,
+          sec,
+          root.activeElement || document.activeElement,
+          whenPointerDown,
+        )
+      ) {
+        whenRefreshPending = true;
+        return;
+      }
+      whenRefreshPending = false;
       const f = F();
       const repeating = st.scope === "series" && ev.repeat.freq !== "none";
       if (anchorOf("start") || anchorOf("end")) loadSun(f.date);
       const nextDay = !ev.all_day && endDays() === 1;
       const bound = (which, label) => {
         const anchor = anchorOf(which);
-        const key = which === "start" ? "t1" : "t2";
+        const key = timeFieldKey(which);
         const choice = sunAllowed()
           ? `<select class="inp" data-anchor="${which}">${["fixed", "sunrise", "sunset"]
               .map(
@@ -474,7 +512,7 @@ export function eventEditor(host, opts) {
           : "";
         const input = anchor
           ? `<input type="number" class="inp num" step="5" min="${-SUN_LIMIT}" max="${SUN_LIMIT}" data-offset="${which}" value="${Number(anchor.offset) || 0}" title="${esc(T.offset_min)}">`
-          : `<input type="time" class="inp" step="300" data-w="${key}" value="${f[key]}">`;
+          : timeInput("w", key, f[key], true);
         const info = anchor
           ? `<small class="hint">${esc(T.sun_on(timeOf(which), fmtDay(wm(f.date), T._lang, { day: "numeric", month: "short" })))}</small>`
           : "";
@@ -483,7 +521,7 @@ export function eventEditor(host, opts) {
           ? `<div class="sunlim">${["not_before", "not_after"]
               .map(
                 (k) =>
-                  `<label><span>${esc(T[k])}</span><input type="time" class="inp" step="300" data-lim="${which}:${k}" value="${esc(anchor[k] || "")}"></label>`,
+                  `<label><span>${esc(T[k])}</span>${timeInput("lim", `${which}:${k}`, anchor[k] || "")}</label>`,
               )
               .join("")}</div>`
           : "";
@@ -509,7 +547,10 @@ export function eventEditor(host, opts) {
           F()[inp.dataset.w] = inp.value;
           if (inp.dataset.w === "date" && st.scope === "series" && ["weekly", "monthly"].includes(ev.repeat.freq))
             sections.repeat();
-          sections.when();
+          if (inp.hasAttribute("data-time") && IS_HOME_ASSISTANT_MAC_APP) {
+            whenRefreshPending = true;
+            if (inp.checkValidity()) clearTimeError();
+          } else sections.when();
         }),
       );
       sec.querySelector("[data-end-date]")?.addEventListener("change", (x) => {
@@ -519,7 +560,30 @@ export function eventEditor(host, opts) {
       sec.querySelectorAll("[data-anchor]").forEach((sel) =>
         sel.addEventListener("change", () => {
           const which = sel.dataset.anchor;
+          const key = timeFieldKey(which);
           const old = ev[`${which}_sun`];
+          if (old && IS_HOME_ASSISTANT_MAC_APP) {
+            const limitInputs = [...sec.querySelectorAll("[data-lim]")].filter((input) =>
+              input.dataset.lim.startsWith(`${which}:`),
+            );
+            const bounds = limitInputs.map((input) => input.value);
+            if (!canChangeSunAnchor(true, bounds)) {
+              const invalidLimit = limitInputs.find((input) => !input.checkValidity());
+              sel.value = old.event;
+              invalidLimit?.focus();
+              dlg.error(T.time_format);
+              return;
+            }
+          }
+          if (IS_HOME_ASSISTANT_MAC_APP && !old && sel.value !== "fixed") {
+            const timeField = sec.querySelector(`[data-w="${key}"]`);
+            if (!canUseSunAnchor(true, timeField?.value)) {
+              sel.value = "fixed";
+              timeField?.focus();
+              dlg.error(T.time_format);
+              return;
+            }
+          }
           // the time of day shown stays the same: the offset, or the typed time, follows it
           const shown = timeOf(which);
           if (sel.value === "fixed") {
@@ -543,7 +607,10 @@ export function eventEditor(host, opts) {
           const anchor = ev[`${which}_sun`];
           if (inp.value) anchor[key] = inp.value;
           else delete anchor[key];
-          sections.when();
+          if (IS_HOME_ASSISTANT_MAC_APP) {
+            whenRefreshPending = true;
+            if (inp.checkValidity()) clearTimeError();
+          } else sections.when();
         }),
       );
       sec.querySelectorAll("[data-offset]").forEach((inp) =>
@@ -808,6 +875,37 @@ export function eventEditor(host, opts) {
 
   const renderAll = () => Object.values(sections).forEach((fn) => fn());
   renderAll();
+  const whenSection = dlg.$('[data-sec="when"]');
+  whenSection.addEventListener("pointerdown", () => (whenPointerDown = true));
+  const refreshAfterPointer = () => {
+    if (!whenPointerDown) return;
+    whenPointerDown = false;
+    requestAnimationFrame(() => {
+      const root = whenSection.getRootNode();
+      const activeElement = root.activeElement || document.activeElement;
+      if (
+        whenRefreshPending &&
+        dlg.root?.contains(whenSection) &&
+        !shouldDeferWhenRerender(IS_HOME_ASSISTANT_MAC_APP, whenSection, activeElement)
+      )
+        sections.when();
+    });
+  };
+  window.addEventListener("pointerup", refreshAfterPointer);
+  window.addEventListener("pointercancel", refreshAfterPointer);
+  dlg.done.then(() => {
+    window.removeEventListener("pointerup", refreshAfterPointer);
+    window.removeEventListener("pointercancel", refreshAfterPointer);
+  });
+  whenSection.addEventListener("focusout", () => {
+    requestAnimationFrame(() => {
+      if (whenPointerDown) return;
+      const root = whenSection.getRootNode();
+      const activeElement = root.activeElement || document.activeElement;
+      const stillInWhenSection = whenSection.contains(activeElement);
+      if (whenRefreshPending && dlg.root?.contains(whenSection) && !stillInWhenSection) sections.when();
+    });
+  });
 
   dlg.$$("[data-f]").forEach((inp) =>
     inp.addEventListener(inp.type === "checkbox" ? "change" : "input", () => {
@@ -847,6 +945,27 @@ export function eventEditor(host, opts) {
 
   const build = () => {
     const f = F();
+    if (IS_HOME_ASSISTANT_MAC_APP) {
+      const invalidTime = dlg.$$("input[data-time]").find((input) => !input.checkValidity());
+      if (invalidTime) {
+        invalidTime.focus();
+        throw new Error(T.time_format);
+      }
+      const sunBounds = sunAllowed()
+        ? ["start", "end"].flatMap((which) => {
+            const anchor = ev[`${which}_sun`];
+            return anchor ? [anchor.not_before, anchor.not_after] : [];
+          })
+        : [];
+      const validTimes = areEventTimesValid({
+        isMacApp: true,
+        allDay: ev.all_day,
+        start: f.t1,
+        end: f.t2,
+        sunBounds,
+      });
+      if (!validTimes) throw new Error(T.time_format);
+    }
     const out = structuredClone(ev);
     if (out.all_day) {
       out.start = f.d1;
@@ -1405,6 +1524,7 @@ export const DIALOG_STYLES = `
   .sunlim .inp { width: 112px; }
   .fld.bound select.inp { flex: 1 1 auto; min-width: 0; }
   .fld.bound input.inp { flex: 0 0 auto; width: auto; }
+  .fld.bound input.time-text { width: 6.5em; text-align: center; font-variant-numeric: tabular-nums; }
   .fld.bound .inp.num { width: 72px; }
   .cond { margin: 8px 0; }
   .cond .grow { flex: 1; min-width: 0; }
