@@ -30,7 +30,7 @@ const addMinutes = (hhmm, minutes) => wallTime(wm(`2000-01-01T${hhmm}`) + minute
 const minutesOf = (hhmm) => wm(`2000-01-01T${hhmm}`) - wm("2000-01-01T00:00");
 const kinds = await import(`./agenda-kinds.js${V}`);
 const { PREHEAT_STYLES, outdoorOptions, preheatSection, preheatSettings } = await import(`./agenda-preheat.js${V}`);
-const { isHomeAssistantMacApp, renderTimeInput } = await import(`./agenda-time-input.js${V}`);
+const { areEventTimesValid, isHomeAssistantMacApp, renderTimeInput } = await import(`./agenda-time-input.js${V}`);
 const IS_HOME_ASSISTANT_MAC_APP = isHomeAssistantMacApp(navigator.userAgent, navigator.maxTouchPoints);
 const timeInput = (attribute, key, value, required = false) =>
   renderTimeInput({
@@ -494,7 +494,7 @@ export function eventEditor(host, opts) {
           ? `<div class="sunlim">${["not_before", "not_after"]
               .map(
                 (k) =>
-                  timeInput("lim", `${which}:${k}`, anchor[k] || ""),
+                  `<label><span>${esc(T[k])}</span>${timeInput("lim", `${which}:${k}`, anchor[k] || "")}</label>`,
               )
               .join("")}</div>`
           : "";
@@ -858,6 +858,27 @@ export function eventEditor(host, opts) {
 
   const build = () => {
     const f = F();
+    if (IS_HOME_ASSISTANT_MAC_APP) {
+      const invalidTime = dlg.$$("input[data-time]").find((input) => !input.checkValidity());
+      if (invalidTime) {
+        invalidTime.focus();
+        throw new Error(T.time_format);
+      }
+      const sunBounds = sunAllowed()
+        ? ["start", "end"].flatMap((which) => {
+            const anchor = ev[`${which}_sun`];
+            return anchor ? [anchor.not_before, anchor.not_after] : [];
+          })
+        : [];
+      const validTimes = areEventTimesValid({
+        isMacApp: true,
+        allDay: ev.all_day,
+        start: f.t1,
+        end: f.t2,
+        sunBounds,
+      });
+      if (!validTimes) throw new Error(T.time_format);
+    }
     const out = structuredClone(ev);
     if (out.all_day) {
       out.start = f.d1;
@@ -910,11 +931,6 @@ export function eventEditor(host, opts) {
 
   dlg.$("[data-save]").addEventListener("click", () =>
     dlg.run(async () => {
-      const invalidTime = dlg.$$("input[data-time]").find((input) => !input.checkValidity());
-      if (invalidTime) {
-        invalidTime.focus();
-        throw new Error(T.time_format);
-      }
       const out = build();
       if (occ && st.scope === "once") {
         const { id, ...rest } = out;

@@ -1,20 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isHomeAssistantMacApp, renderTimeInput } from "../custom_components/agenda/frontend/agenda-time-input.js";
+import {
+  areEventTimesValid,
+  isHomeAssistantMacApp,
+  isValidTime,
+  renderTimeInput,
+} from "../custom_components/agenda/frontend/agenda-time-input.js";
 
 const macCompanionUserAgent =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0) Home Assistant/2026.10.3 (io.robbie.HomeAssistant) Mobile/HomeAssistant, like Safari";
 const touchCompanionUserAgent =
-  "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) Home Assistant/2026.10.3 (io.robbie.HomeAssistant) Mobile/HomeAssistant, like Safari";
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) Home Assistant/2026.10.3 (io.robbie.HomeAssistant) Mobile/HomeAssistant, like Safari";
 const escapeHtml = (value) => String(value);
 
-const markupFor = (userAgent, maxTouchPoints) =>
+const markupFor = (userAgent, maxTouchPoints, value = "08:15", required = true) =>
   renderTimeInput({
     isMacApp: isHomeAssistantMacApp(userAgent, maxTouchPoints),
     attribute: "w",
     key: "t1",
-    value: "08:15",
-    required: true,
+    value,
+    required,
     escapeHtml,
   });
 
@@ -29,4 +34,46 @@ test("uses validated text entry in the Home Assistant Mac app", () => {
 test("keeps native time controls in browsers and touch Companion apps", () => {
   assert.match(markupFor("Mozilla/5.0 (Macintosh; Intel Mac OS X)", 0), /^<input type="time"/);
   assert.match(markupFor(touchCompanionUserAgent, 5), /^<input type="time"/);
+});
+
+test("validates 24-hour times and hidden fallbacks for Mac app saves", () => {
+  assert.equal(isValidTime("08:15"), true);
+  assert.equal(isValidTime("23:59"), true);
+  assert.equal(isValidTime("0815"), false);
+  assert.equal(isValidTime("09:15 PM"), false);
+  assert.equal(isValidTime("24:00"), false);
+  assert.equal(
+    areEventTimesValid({ isMacApp: true, allDay: false, start: "0815", end: "09:00" }),
+    false,
+  );
+  assert.equal(
+    areEventTimesValid({ isMacApp: true, allDay: false, start: "08:15", end: "09:00", sunBounds: ["", "09:30"] }),
+    true,
+  );
+  assert.equal(
+    areEventTimesValid({ isMacApp: true, allDay: false, start: "08:15", end: "09:00", sunBounds: ["09:15 PM"] }),
+    false,
+  );
+  assert.equal(
+    areEventTimesValid({ isMacApp: false, allDay: false, start: "0815", end: "09:00" }),
+    true,
+  );
+  assert.equal(
+    areEventTimesValid({ isMacApp: true, allDay: true, start: "0815", end: "09:00" }),
+    true,
+  );
+});
+
+test("leaves malformed pastes intact for pattern validation", () => {
+  const markup = markupFor(macCompanionUserAgent, 0, "09:15 PM");
+
+  assert.match(markup, /value="09:15 PM"/);
+  assert.doesNotMatch(markup, /maxlength=/);
+});
+
+test("keeps optional sun bounds empty", () => {
+  const markup = markupFor(macCompanionUserAgent, 0, "", false);
+
+  assert.match(markup, /data-time data-w="t1" value=""/);
+  assert.doesNotMatch(markup, / required /);
 });
