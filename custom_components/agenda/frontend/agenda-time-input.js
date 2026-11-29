@@ -13,6 +13,13 @@ export function areEventTimesValid({ isMacApp, allDay, start, end, sunBounds = [
     sunBounds.every((time) => !time || isValidTime(time))
   );
 }
+export function canUseSunAnchor(isMacApp, fallbackTime) {
+  return !isMacApp || isValidTime(fallbackTime);
+}
+
+export function shouldDeferWhenRerender(isMacApp, section, activeElement) {
+  return isMacApp && section.contains(activeElement) && activeElement.matches("input[data-time]");
+}
 
 export function isHomeAssistantMacApp(userAgent, maxTouchPoints) {
   return (

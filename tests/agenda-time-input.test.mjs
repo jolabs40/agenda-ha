@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   areEventTimesValid,
+  canUseSunAnchor,
   isHomeAssistantMacApp,
   isValidTime,
   renderTimeInput,
+  shouldDeferWhenRerender,
 } from "../custom_components/agenda/frontend/agenda-time-input.js";
 
 const macCompanionUserAgent =
@@ -76,4 +78,23 @@ test("keeps optional sun bounds empty", () => {
 
   assert.match(markup, /data-time data-w="t1" value=""/);
   assert.doesNotMatch(markup, / required /);
+});
+
+test("defers rerendering a Mac event section only when a time field has focus", () => {
+  const focusedTime = { matches: (selector) => selector === "input[data-time]" };
+  const focusedOther = { matches: () => false };
+  const outside = {};
+  const section = { contains: (element) => element === focusedTime || element === focusedOther };
+
+  assert.equal(shouldDeferWhenRerender(true, section, focusedTime), true);
+  assert.equal(shouldDeferWhenRerender(true, section, focusedOther), false);
+  assert.equal(shouldDeferWhenRerender(true, section, outside), false);
+  assert.equal(shouldDeferWhenRerender(false, section, focusedTime), false);
+});
+
+test("requires a valid fixed fallback before selecting a sun anchor in the Mac app", () => {
+  assert.equal(canUseSunAnchor(true, "09:00"), true);
+  assert.equal(canUseSunAnchor(true, "9:00"), false);
+  assert.equal(canUseSunAnchor(true, ""), false);
+  assert.equal(canUseSunAnchor(false, "9:00"), true);
 });

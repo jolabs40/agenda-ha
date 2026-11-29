@@ -30,7 +30,13 @@ const addMinutes = (hhmm, minutes) => wallTime(wm(`2000-01-01T${hhmm}`) + minute
 const minutesOf = (hhmm) => wm(`2000-01-01T${hhmm}`) - wm("2000-01-01T00:00");
 const kinds = await import(`./agenda-kinds.js${V}`);
 const { PREHEAT_STYLES, outdoorOptions, preheatSection, preheatSettings } = await import(`./agenda-preheat.js${V}`);
-const { areEventTimesValid, isHomeAssistantMacApp, renderTimeInput } = await import(`./agenda-time-input.js${V}`);
+const {
+  areEventTimesValid,
+  canUseSunAnchor,
+  isHomeAssistantMacApp,
+  renderTimeInput,
+  shouldDeferWhenRerender,
+} = await import(`./agenda-time-input.js${V}`);
 const IS_HOME_ASSISTANT_MAC_APP = isHomeAssistantMacApp(navigator.userAgent, navigator.maxTouchPoints);
 const timeInput = (attribute, key, value, required = false) =>
   renderTimeInput({
@@ -58,7 +64,7 @@ export class Dialog {
         <button class="ic" data-close title="${esc(closeLabel)}"><ha-icon icon="mdi:close"></ha-icon></button></header>
       <div class="dlg-body">${body}</div>
       <footer class="dlg-foot">${footer}</footer>
-      <div class="dlg-error" hidden></div>
+      <div class="dlg-error" role="alert" aria-live="assertive" aria-atomic="true" hidden></div>
     </div>`;
     this.root = root;
     this.host.appendChild(root);
@@ -447,6 +453,7 @@ export function eventEditor(host, opts) {
       .sort((a, b) => friendlyName(hass, a.entity_id).localeCompare(friendlyName(hass, b.entity_id)));
 
   // sections re-render independently
+  let whenRefreshPending = false;
   const sections = {
     state() {
       const sec = dlg.$('[data-sec="state"]');
@@ -468,6 +475,18 @@ export function eventEditor(host, opts) {
     },
     when() {
       const sec = dlg.$('[data-sec="when"]');
+      const root = sec.getRootNode();
+      if (
+        shouldDeferWhenRerender(
+          IS_HOME_ASSISTANT_MAC_APP,
+          sec,
+          root.activeElement || document.activeElement,
+        )
+      ) {
+        whenRefreshPending = true;
+        return;
+      }
+      whenRefreshPending = false;
       const f = F();
       const repeating = st.scope === "series" && ev.repeat.freq !== "none";
       if (anchorOf("start") || anchorOf("end")) loadSun(f.date);
@@ -520,7 +539,8 @@ export function eventEditor(host, opts) {
           F()[inp.dataset.w] = inp.value;
           if (inp.dataset.w === "date" && st.scope === "series" && ["weekly", "monthly"].includes(ev.repeat.freq))
             sections.repeat();
-          sections.when();
+          if (inp.hasAttribute("data-time") && IS_HOME_ASSISTANT_MAC_APP) whenRefreshPending = true;
+          else sections.when();
         }),
       );
       sec.querySelector("[data-end-date]")?.addEventListener("change", (x) => {
@@ -531,6 +551,15 @@ export function eventEditor(host, opts) {
         sel.addEventListener("change", () => {
           const which = sel.dataset.anchor;
           const old = ev[`${which}_sun`];
+          if (IS_HOME_ASSISTANT_MAC_APP && !old && sel.value !== "fixed") {
+            const timeField = sec.querySelector(`[data-w="${key}"]`);
+            if (!canUseSunAnchor(true, timeField?.value)) {
+              sel.value = "fixed";
+              timeField?.focus();
+              dlg.error(T.time_format);
+              return;
+            }
+          }
           // the time of day shown stays the same: the offset, or the typed time, follows it
           const shown = timeOf(which);
           if (sel.value === "fixed") {
@@ -554,7 +583,8 @@ export function eventEditor(host, opts) {
           const anchor = ev[`${which}_sun`];
           if (inp.value) anchor[key] = inp.value;
           else delete anchor[key];
-          sections.when();
+          if (IS_HOME_ASSISTANT_MAC_APP) whenRefreshPending = true;
+          else sections.when();
         }),
       );
       sec.querySelectorAll("[data-offset]").forEach((inp) =>
@@ -819,6 +849,15 @@ export function eventEditor(host, opts) {
 
   const renderAll = () => Object.values(sections).forEach((fn) => fn());
   renderAll();
+  const whenSection = dlg.$('[data-sec="when"]');
+  whenSection.addEventListener("focusout", () => {
+    requestAnimationFrame(() => {
+      const root = whenSection.getRootNode();
+      const activeElement = root.activeElement || document.activeElement;
+      const stillInWhenSection = whenSection.contains(activeElement);
+      if (whenRefreshPending && dlg.root?.contains(whenSection) && !stillInWhenSection) sections.when();
+    });
+  });
 
   dlg.$$("[data-f]").forEach((inp) =>
     inp.addEventListener(inp.type === "checkbox" ? "change" : "input", () => {
