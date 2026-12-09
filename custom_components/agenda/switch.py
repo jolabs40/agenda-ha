@@ -37,10 +37,6 @@ class AgendaEnabledSwitch(AgendaEntity, SwitchEntity):
         return self.agenda.enabled
 
     @property
-    def icon(self) -> str:
-        return "mdi:calendar-check" if self.agenda.enabled else "mdi:calendar-lock"
-
-    @property
     def extra_state_attributes(self) -> dict[str, Any]:
         resume_at = self.agenda.resume_at
         return {"resume_at": dt_util.as_local(resume_at).isoformat() if resume_at else None}

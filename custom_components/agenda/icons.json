@@ -19,6 +19,12 @@
         "state": {
           "on": "mdi:home-export-outline"
         }
+      },
+      "enabled": {
+        "default": "mdi:calendar-lock",
+        "state": {
+          "on": "mdi:calendar-check"
+        }
       }
     }
   },
