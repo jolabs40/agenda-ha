@@ -154,7 +154,7 @@ After HACS or a copy by hand, add the Agenda integration from Settings > Devices
 entry is one agenda; more can be created from the panel with the New agenda button. Everything else
 is set up in the Agenda panel.
 
-Requires Home Assistant 2024.7 or later. The `holidays` package is installed automatically. The
+Requires Home Assistant 2025.10 or later. The `holidays` package is installed automatically. The
 integration icon shows from Home Assistant 2026.3.
 
 ## How the state is chosen

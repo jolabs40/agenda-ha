@@ -34,6 +34,7 @@ from .const import (
 )
 from .control import async_remove_issues
 from .manager import Agenda
+from .services import async_setup_services
 from .shared import Shared
 
 _LOGGER = logging.getLogger(__name__)
@@ -97,6 +98,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         DOMAIN, "set_absence", _set_absence, schema=vol.Schema({vol.Optional("until"): cv.datetime})
     )
     hass.services.async_register(DOMAIN, "end_absence", _end_absence, schema=vol.Schema({}))
+    async_setup_services(hass)
 
     integration = await async_get_integration(hass, DOMAIN)
     version = await hass.async_add_executor_job(_frontend_version, str(integration.version))

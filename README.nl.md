@@ -156,7 +156,7 @@ Na HACS of een handmatige kopie de integratie Agenda toevoegen via Instellingen 
 diensten. Elk item is één agenda; meer maak je in het paneel met de knop Nieuwe agenda. Al het andere stel je in het
 Agenda-paneel in.
 
-Vereist Home Assistant 2024.7 of nieuwer. Het pakket `holidays` wordt automatisch geïnstalleerd.
+Vereist Home Assistant 2025.10 of nieuwer. Het pakket `holidays` wordt automatisch geïnstalleerd.
 Het pictogram van de integratie verschijnt vanaf Home Assistant 2026.3.
 
 ## Welke toestand geldt

@@ -4,12 +4,9 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-import voluptuous as vol
-
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, ServiceResponse, SupportsResponse
-from homeassistant.helpers import config_validation as cv, entity_platform
+from homeassistant.core import HomeAssistant, ServiceResponse
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
@@ -22,24 +19,6 @@ from .recurrence import Occurrence, winner
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     agenda: Agenda = hass.data[DOMAIN]["agendas"][entry.entry_id]
     async_add_entities([AgendaCalendar(agenda)])
-    platform = entity_platform.async_get_current_platform()
-    platform.async_register_entity_service("resync", None, "async_resync")
-    platform.async_register_entity_service(
-        "skip_next",
-        {vol.Optional("event"): cv.string},
-        "async_skip_next",
-        supports_response=SupportsResponse.OPTIONAL,
-    )
-    dates = {vol.Required("event"): cv.string, vol.Required("dates"): vol.All(cv.ensure_list, [cv.date])}
-    platform.async_register_entity_service("add_dates", dates, "async_add_dates")
-    platform.async_register_entity_service("remove_dates", dates, "async_remove_dates")
-    platform.async_register_entity_service("advance", None, "async_advance")
-    platform.async_register_entity_service("apply_event", {vol.Required("event"): cv.string}, "async_apply_event")
-    platform.async_register_entity_service("resume", None, "async_resume")
-    # entity_id is the target of the action: the thermostat goes by another name
-    platform.async_register_entity_service(
-        "reset_learning", {vol.Optional("climate"): cv.entity_id}, "async_reset_learning"
-    )
 
 
 class AgendaCalendar(AgendaEntity, CalendarEntity):

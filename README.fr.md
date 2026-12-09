@@ -168,7 +168,7 @@ services. Chaque entrée est un
 agenda ; le bouton Nouvel agenda du panneau en crée d'autres. Tout le reste se règle dans le panneau
 Agenda.
 
-Home Assistant 2024.7 ou plus récent. Le paquet `holidays` s'installe tout seul. L'icône de
+Home Assistant 2025.10 ou plus récent. Le paquet `holidays` s'installe tout seul. L'icône de
 l'intégration s'affiche à partir de Home Assistant 2026.3.
 
 ## Quel état s'applique
