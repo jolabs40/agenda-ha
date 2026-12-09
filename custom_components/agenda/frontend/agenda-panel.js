@@ -188,7 +188,7 @@ class AgendaPanel extends HTMLElement {
   }
 
   ws(msg) {
-    return this._hass.callWS(msg);
+    return lib.callWS(this._hass, msg);
   }
 
   get dialogHost() {

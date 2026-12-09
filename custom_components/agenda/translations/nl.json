@@ -152,5 +152,55 @@
       "title": "{entity} volgt de agenda {agenda} niet",
       "description": "Agenda heeft {state} twee keer naar {entity} gestuurd, en het apparaat toont nog steeds iets anders. Controleer of het bereikbaar is en deze toestand accepteert (grenzen, modi). Deze melding verdwijnt zodra het apparaat de agenda weer volgt."
     }
+  },
+  "exceptions": {
+    "nothing_next": {
+      "message": "Er staat geen wissel meer gepland in de agenda {agenda}."
+    },
+    "event_without_state": {
+      "message": "De gebeurtenis \"{event}\" heeft geen toestand."
+    },
+    "state_not_fit": {
+      "message": "De toestand {state} past niet bij een agenda van het type {kind}."
+    },
+    "event_not_again": {
+      "message": "De gebeurtenis \"{event}\" komt niet meer voor."
+    },
+    "named_event_not_again": {
+      "message": "Er staat geen gebeurtenis \"{name}\" met een toestand meer gepland in de agenda {agenda}."
+    },
+    "invalid_event": {
+      "message": "Ongeldige gebeurtenis: {error}."
+    },
+    "already_in_agenda": {
+      "message": "De gebeurtenis staat al in deze agenda."
+    },
+    "wrong_kind": {
+      "message": "Een agenda van het type {kind} kan {entities} niet aansturen."
+    },
+    "no_event_named": {
+      "message": "Geen gebeurtenis met de naam \"{name}\" in de agenda {agenda}."
+    },
+    "not_linked": {
+      "message": "{entity_id} wordt niet door de agenda {agenda} aangestuurd."
+    },
+    "unknown_agenda": {
+      "message": "Onbekende agenda: {entry_id}."
+    },
+    "name_taken": {
+      "message": "Er bestaat al een agenda met deze naam."
+    },
+    "name_empty": {
+      "message": "De naam mag niet leeg zijn."
+    },
+    "not_created": {
+      "message": "De agenda is niet aangemaakt: {reason}."
+    },
+    "pause_in_past": {
+      "message": "Het einde van de pauze ligt al in het verleden."
+    },
+    "unknown_country": {
+      "message": "Onbekend land: {country}."
+    }
   }
 }

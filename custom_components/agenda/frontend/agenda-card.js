@@ -277,15 +277,15 @@ class AgendaCard extends HTMLElement {
       const action = button.dataset.advance ? "next" : "resume";
       const id = button.dataset.advance || button.dataset.resume;
       button.disabled = true;
-      this._hass
-        .callWS({ type: "agenda/override", entry_id: id, action })
+      lib
+        .callWS(this._hass, { type: "agenda/override", entry_id: id, action })
         .catch((err) => (this._error = err.message || String(err)))
         .finally(() => this._load());
       return;
     }
     if (e.target.closest("[data-absence-stop]")) {
-      await this._hass
-        .callWS({ type: "agenda/absence/set", active: false })
+      await lib
+        .callWS(this._hass, { type: "agenda/absence/set", active: false })
         .catch((err) => (this._error = err.message || String(err)));
       this._load();
       return;
@@ -325,7 +325,7 @@ class AgendaCard extends HTMLElement {
         T: this.T,
         absence: this._data.shared.absence,
         now: nowWall(this._data.time_zone),
-        ws: (m) => this._hass.callWS(m),
+        ws: (m) => lib.callWS(this._hass, m),
       });
     } finally {
       holder.remove();

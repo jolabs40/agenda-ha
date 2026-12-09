@@ -152,5 +152,55 @@
       "title": "{entity} does not follow the agenda {agenda}",
       "description": "Agenda sent {state} to {entity} twice, and the device still shows something else. Check that it is reachable and that it accepts this state (its limits, its modes). This notice goes away once the device follows the agenda again."
     }
+  },
+  "exceptions": {
+    "nothing_next": {
+      "message": "Nothing comes next in agenda {agenda}."
+    },
+    "event_without_state": {
+      "message": "Event \"{event}\" has no state."
+    },
+    "state_not_fit": {
+      "message": "State {state} does not fit an agenda of kind {kind}."
+    },
+    "event_not_again": {
+      "message": "Event \"{event}\" does not come again."
+    },
+    "named_event_not_again": {
+      "message": "No event named \"{name}\" with a state comes again in agenda {agenda}."
+    },
+    "invalid_event": {
+      "message": "Invalid event: {error}."
+    },
+    "already_in_agenda": {
+      "message": "The event is already in this agenda."
+    },
+    "wrong_kind": {
+      "message": "{entities} cannot be controlled as {kind}."
+    },
+    "no_event_named": {
+      "message": "No event named \"{name}\" in agenda {agenda}."
+    },
+    "not_linked": {
+      "message": "{entity_id} is not linked to agenda {agenda}."
+    },
+    "unknown_agenda": {
+      "message": "Unknown agenda: {entry_id}."
+    },
+    "name_taken": {
+      "message": "An agenda with this name already exists."
+    },
+    "name_empty": {
+      "message": "The name cannot be empty."
+    },
+    "not_created": {
+      "message": "The agenda was not created: {reason}."
+    },
+    "pause_in_past": {
+      "message": "The pause would end in the past."
+    },
+    "unknown_country": {
+      "message": "Unknown country: {country}."
+    }
   }
 }

@@ -19,7 +19,7 @@ from homeassistant.components import websocket_api
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
@@ -296,7 +296,11 @@ def _agenda(hass: HomeAssistant, entry_id: str) -> Agenda:
     try:
         return _agendas(hass)[entry_id]
     except KeyError as err:
-        raise HomeAssistantError(f"unknown agenda: {entry_id}") from err
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="unknown_agenda",
+            translation_placeholders={"entry_id": entry_id},
+        ) from err
 
 
 def _local_midnight(day: str) -> datetime:
@@ -403,7 +407,17 @@ async def _guard(connection, msg, coro_factory) -> None:
         result = await coro_factory()
     except vol.Invalid as err:
         connection.send_error(msg["id"], "invalid_format", str(err))
-    except (HomeAssistantError, ValueError, KeyError) as err:
+    except HomeAssistantError as err:
+        # the message stays the English text shown by the panel; the key lets a client translate it
+        connection.send_error(
+            msg["id"],
+            "invalid",
+            str(err) or repr(err),
+            translation_key=err.translation_key,
+            translation_domain=err.translation_domain,
+            translation_placeholders=err.translation_placeholders,
+        )
+    except (ValueError, KeyError) as err:
         connection.send_error(msg["id"], "invalid", str(err) or repr(err))
     else:
         connection.send_result(msg["id"], result)
@@ -549,7 +563,14 @@ async def ws_duplicate(hass: HomeAssistant, connection: websocket_api.ActiveConn
             DOMAIN, context={"source": SOURCE_USER}, data={"name": msg["name"], COPY_OF: source.entry_id}
         )
         if result["type"] is not FlowResultType.CREATE_ENTRY:
-            raise HomeAssistantError(result.get("reason") or "not created")
+            reason = result.get("reason") or (result.get("errors") or {}).get("name") or "unknown"
+            if reason == "already_configured":
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="name_taken")
+            if reason == "empty":
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="name_empty")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="not_created", translation_placeholders={"reason": reason}
+            )
         return {"entry_id": result["result"].entry_id}
 
     await _guard(connection, msg, run)
@@ -573,7 +594,7 @@ async def ws_set_enabled(hass: HomeAssistant, connection: websocket_api.ActiveCo
             local = datetime.fromisoformat(msg["resume_at"]).replace(tzinfo=dt_util.get_default_time_zone())
             resume_at = dt_util.as_utc(local)
             if resume_at <= dt_util.utcnow():
-                raise HomeAssistantError("the pause would end in the past")
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pause_in_past")
         await _agenda(hass, msg["entry_id"]).async_set_enabled(msg["enabled"], resume_at)
 
     await _guard(connection, msg, run)
@@ -652,7 +673,11 @@ async def ws_save_shared(hass: HomeAssistant, connection: websocket_api.ActiveCo
         if country:
             options = await shared.async_options(country)
             if country not in options["countries"]:
-                raise HomeAssistantError(f"unknown country: {country}")
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="unknown_country",
+                    translation_placeholders={"country": country},
+                )
         outdoor = msg.get("outdoor_sensor", shared.outdoor_sensor)
         if "auto_absence" in msg:
             shared.watcher.configure(msg["auto_absence"])

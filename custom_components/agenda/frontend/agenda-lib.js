@@ -12,6 +12,25 @@ export function texts(hass) {
   return { ...TEXTS.en, ...(TEXTS[lang] || {}), _lang: hass?.locale?.language || hass?.language || "en" };
 }
 
+/** A websocket call whose error message is in the user's language when the backend gives
+ * a translation key, as Home Assistant does for actions. Otherwise the English message stays. */
+export async function callWS(hass, msg) {
+  try {
+    return await hass.callWS(msg);
+  } catch (err) {
+    const { translation_domain: domain, translation_key: key } = err || {};
+    if (!domain || !key || !hass.loadBackendTranslation) throw err;
+    let message = "";
+    try {
+      const localize = await hass.loadBackendTranslation("exceptions", domain);
+      message = localize(`component.${domain}.exceptions.${key}.message`, err.translation_placeholders || {});
+    } catch (_e) {
+      // the English message stays
+    }
+    throw message ? { ...err, message } : err;
+  }
+}
+
 export function esc(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")

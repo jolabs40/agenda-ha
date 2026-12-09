@@ -152,5 +152,55 @@
       "title": "{entity} folgt der Agenda {agenda} nicht",
       "description": "Agenda hat {state} zweimal an {entity} gesendet, und das Gerät zeigt weiterhin etwas anderes. Prüfen Sie, ob es erreichbar ist und diesen Zustand annimmt (Grenzen, Modi). Dieser Hinweis verschwindet, sobald das Gerät der Agenda wieder folgt."
     }
+  },
+  "exceptions": {
+    "nothing_next": {
+      "message": "In der Agenda {agenda} steht kein Wechsel mehr an."
+    },
+    "event_without_state": {
+      "message": "Der Termin „{event}“ hat keinen Zustand."
+    },
+    "state_not_fit": {
+      "message": "Der Zustand {state} passt nicht zu einer Agenda vom Typ {kind}."
+    },
+    "event_not_again": {
+      "message": "Der Termin „{event}“ kommt nicht mehr vor."
+    },
+    "named_event_not_again": {
+      "message": "In der Agenda {agenda} steht kein Termin „{name}“ mit einem Zustand mehr an."
+    },
+    "invalid_event": {
+      "message": "Ungültiger Termin: {error}."
+    },
+    "already_in_agenda": {
+      "message": "Der Termin ist bereits in dieser Agenda."
+    },
+    "wrong_kind": {
+      "message": "Eine Agenda vom Typ {kind} kann {entities} nicht steuern."
+    },
+    "no_event_named": {
+      "message": "Kein Termin namens „{name}“ in der Agenda {agenda}."
+    },
+    "not_linked": {
+      "message": "{entity_id} wird nicht von der Agenda {agenda} gesteuert."
+    },
+    "unknown_agenda": {
+      "message": "Unbekannte Agenda: {entry_id}."
+    },
+    "name_taken": {
+      "message": "Es gibt bereits eine Agenda mit diesem Namen."
+    },
+    "name_empty": {
+      "message": "Der Name darf nicht leer sein."
+    },
+    "not_created": {
+      "message": "Die Agenda wurde nicht angelegt: {reason}."
+    },
+    "pause_in_past": {
+      "message": "Das Ende der Pause liegt bereits in der Vergangenheit."
+    },
+    "unknown_country": {
+      "message": "Unbekanntes Land: {country}."
+    }
   }
 }

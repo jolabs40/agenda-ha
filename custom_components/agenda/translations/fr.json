@@ -152,5 +152,55 @@
       "title": "{entity} ne suit pas l'agenda {agenda}",
       "description": "Agenda a envoyé deux fois {state} à {entity}, et l'appareil affiche toujours autre chose. Vérifiez qu'il est joignable et qu'il accepte cet état (ses limites, ses modes). Ce message disparaît dès que l'appareil suit de nouveau l'agenda."
     }
+  },
+  "exceptions": {
+    "nothing_next": {
+      "message": "Aucun changement à venir dans l'agenda {agenda}."
+    },
+    "event_without_state": {
+      "message": "L'événement « {event} » n'a pas d'état."
+    },
+    "state_not_fit": {
+      "message": "L'état {state} ne convient pas à un agenda de type {kind}."
+    },
+    "event_not_again": {
+      "message": "L'événement « {event} » ne revient plus."
+    },
+    "named_event_not_again": {
+      "message": "Aucun événement « {name} » ayant un état n'est à venir dans l'agenda {agenda}."
+    },
+    "invalid_event": {
+      "message": "Événement non valide : {error}."
+    },
+    "already_in_agenda": {
+      "message": "L'événement est déjà dans cet agenda."
+    },
+    "wrong_kind": {
+      "message": "Un agenda de type {kind} ne peut pas commander {entities}."
+    },
+    "no_event_named": {
+      "message": "Aucun événement nommé « {name} » dans l'agenda {agenda}."
+    },
+    "not_linked": {
+      "message": "{entity_id} n'est pas commandé par l'agenda {agenda}."
+    },
+    "unknown_agenda": {
+      "message": "Agenda inconnu : {entry_id}."
+    },
+    "name_taken": {
+      "message": "Un agenda porte déjà ce nom."
+    },
+    "name_empty": {
+      "message": "Le nom ne peut pas être vide."
+    },
+    "not_created": {
+      "message": "L'agenda n'a pas été créé : {reason}."
+    },
+    "pause_in_past": {
+      "message": "La fin de la suspension est déjà passée."
+    },
+    "unknown_country": {
+      "message": "Pays inconnu : {country}."
+    }
   }
 }

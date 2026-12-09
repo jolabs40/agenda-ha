@@ -28,7 +28,7 @@ import uuid
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Context, CoreState, Event, HomeAssistant, State, callback
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
@@ -619,7 +619,11 @@ class Agenda:
         nxt = recurrence.next_transition(self.events, self.tz, start, self.context())
         state = self.desired(nxt, override=False)[0] if nxt else None
         if nxt is None or state is None:
-            raise HomeAssistantError(f"nothing comes next in agenda {self.name}")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="nothing_next",
+                translation_placeholders={"agenda": self.name},
+            )
         self.override = {"state": copy.deepcopy(state), "until": nxt, "kind": "next", "event_id": None}
         await self._async_overridden()
 
@@ -629,13 +633,25 @@ class Agenda:
         event = self.event(event_id)
         state = state or event.get("state")
         if not state:
-            raise HomeAssistantError(f"event '{self.label(event)}' has no state")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="event_without_state",
+                translation_placeholders={"event": self.label(event)},
+            )
         if not devices.accepts(self.kind, state):
-            raise HomeAssistantError(f"state {state} does not fit an agenda of kind {self.kind}")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="state_not_fit",
+                translation_placeholders={"state": str(state), "kind": self.kind},
+            )
         now = dt_util.utcnow()
         occs = [o for o in self.occurrences(now, now + timedelta(days=400)) if o.event_id == event_id and o.end > now]
         if not occs:
-            raise HomeAssistantError(f"event '{self.label(event)}' does not come again")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="event_not_again",
+                translation_placeholders={"event": self.label(event)},
+            )
         until = min(occs, key=lambda o: o.start).end
         self.override = {"state": copy.deepcopy(state), "until": until, "kind": "event", "event_id": event_id}
         await self._async_overridden()
@@ -646,7 +662,11 @@ class Agenda:
         now = dt_util.utcnow()
         occs = [o for o in self.occurrences(now, now + timedelta(days=400)) if o.event_id in ids and o.end > now]
         if not occs:
-            raise HomeAssistantError(f"no event named '{name}' with a state comes again in agenda {self.name}")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="named_event_not_again",
+                translation_placeholders={"name": name, "agenda": self.name},
+            )
         await self.async_apply_event(min(occs, key=lambda o: o.start).event_id)
 
     async def async_resume(self) -> None:
@@ -840,9 +860,17 @@ class Agenda:
         try:
             recurrence.validate_event(event)
         except (ValueError, KeyError) as err:
-            raise HomeAssistantError(str(err)) from err
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="invalid_event",
+                translation_placeholders={"error": str(err)},
+            ) from err
         if not devices.accepts(self.kind, event.get("state")):
-            raise HomeAssistantError(f"state {event.get('state')} does not fit an agenda of kind {self.kind}")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="state_not_fit",
+                translation_placeholders={"state": str(event.get("state")), "kind": self.kind},
+            )
         for key in ("start_actions", "end_actions"):
             if event.get(key):
                 await async_validate_actions_config(self.hass, cv.SCRIPT_SCHEMA(copy.deepcopy(event[key])))
@@ -892,7 +920,7 @@ class Agenda:
     ) -> dict[str, Any]:
         """Hand an event, or one day of a series, over to another agenda."""
         if target is self:
-            raise HomeAssistantError("the event is already in this agenda")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="already_in_agenda")
         # a new id: the copy of an agenda has the ids of the original
         event = dict(event, id=uuid.uuid4().hex[:12])
         if day is not None:
@@ -922,7 +950,11 @@ class Agenda:
         entities = settings.get("entities", self.linked)
         wrong = [e for e in entities if devices.kind_of(e) != kind]
         if wrong:
-            raise HomeAssistantError(f"{', '.join(wrong)} cannot be controlled as {kind}")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="wrong_kind",
+                translation_placeholders={"entities": ", ".join(wrong), "kind": kind},
+            )
         before, _ = self.desired()
         old_entities = self.linked
         if kind != self.kind:
@@ -1131,7 +1163,11 @@ class Agenda:
             return list(self.events)
         found = [event for event in self.events if (event.get("name") or "").strip().lower() == name.strip().lower()]
         if not found:
-            raise HomeAssistantError(f"no event named '{name}' in agenda {self.name}")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="no_event_named",
+                translation_placeholders={"name": name, "agenda": self.name},
+            )
         return found
 
     async def async_skip_next(self, name: str | None = None) -> str | None:
@@ -1186,7 +1222,11 @@ class Agenda:
 
     def reset_learning(self, entity_id: str | None = None) -> None:
         if entity_id is not None and entity_id not in self.linked:
-            raise HomeAssistantError(f"{entity_id} is not linked to agenda {self.name}")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="not_linked",
+                translation_placeholders={"entity_id": entity_id, "agenda": self.name},
+            )
         self.preheater.reset(entity_id)
 
     @callback
