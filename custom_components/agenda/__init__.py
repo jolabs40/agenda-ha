@@ -12,7 +12,6 @@ import voluptuous as vol
 from homeassistant.components import panel_custom
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
 from homeassistant.core import CoreState, Event, HomeAssistant, ServiceCall, callback
 from homeassistant.helpers import config_validation as cv, entity_registry as er
@@ -28,6 +27,7 @@ from . import websocket
 from .const import (
     COPY_OF,
     DOMAIN,
+    DOMAIN_DATA,
     PANEL_ELEMENT,
     PANEL_URL,
     PLATFORMS,
@@ -36,7 +36,7 @@ from .const import (
     STATIC_URL,
 )
 from .control import async_remove_issues
-from .manager import Agenda
+from .manager import Agenda, AgendaConfigEntry, loaded_agendas
 from .services import async_setup_services
 from .shared import Shared
 
@@ -77,7 +77,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     shared = Shared(hass)
     await shared.async_load()
     await _async_remove_orphans(hass)
-    hass.data.setdefault(DOMAIN, {"agendas": {}, "shared": shared})
+    hass.data.setdefault(DOMAIN_DATA, {"shared": shared})
 
     shared.watcher.attach()
 
@@ -85,14 +85,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         # holidays follow the core country unless one was picked in the panel;
         # sun times follow the home location
         await shared.async_rebuild()
-        for agenda in list(hass.data[DOMAIN]["agendas"].values()):
+        for agenda in loaded_agendas(hass).values():
             await agenda.async_context_changed()
 
     hass.bus.async_listen(EVENT_CORE_CONFIG_UPDATE, _core_config_updated)
 
     async def _entity_renamed(old: str, new: str) -> None:
         in_shared = await shared.async_rename_entity(old, new)
-        for agenda in list(hass.data[DOMAIN]["agendas"].values()):
+        for agenda in loaded_agendas(hass).values():
             await agenda.async_rename_entity(old, new, in_shared)
 
     @callback
@@ -141,15 +141,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    agendas: dict[str, Agenda] = hass.data[DOMAIN]["agendas"]
-    agenda = Agenda(hass, entry, index=len(agendas))
+async def async_setup_entry(hass: HomeAssistant, entry: AgendaConfigEntry) -> bool:
+    agenda = Agenda(hass, entry, index=len(loaded_agendas(hass)))
     await agenda.async_load()
     if COPY_OF in entry.data:
-        if source := agendas.get(entry.data[COPY_OF]):
+        if source := loaded_agendas(hass).get(entry.data[COPY_OF]):
             await agenda.async_copy_from(source)
         hass.config_entries.async_update_entry(entry, data={})
-    agendas[entry.entry_id] = agenda
+    entry.runtime_data = agenda
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     agenda.async_start()
@@ -157,7 +156,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if hass.state is not CoreState.running:
         # catch up on transitions missed while Home Assistant was down
         async def _resync() -> None:
-            if entry.entry_id not in agendas:
+            if entry.entry_id not in loaded_agendas(hass):
                 return
             await agenda.async_refresh_calendars(apply=False)
             if agenda.settings.get("resync_on_start"):
@@ -178,15 +177,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: AgendaConfigEntry) -> bool:
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
-        hass.data[DOMAIN]["agendas"].pop(entry.entry_id, None)
+        # gone from the agendas before the panel and the sensors are told: Home Assistant drops it only afterwards
+        del entry.runtime_data
         async_dispatcher_send(hass, SIGNAL_UPDATED, entry.entry_id)
     return unloaded
 
 
-async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def async_remove_entry(hass: HomeAssistant, entry: AgendaConfigEntry) -> None:
     """Remove the stored events and the repair issues along with the entry."""
     agenda = Agenda(hass, entry, index=0)
     await agenda.async_remove_storage()

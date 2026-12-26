@@ -12,13 +12,13 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
+from .const import DOMAIN_DATA
 from .house import HOLIDAY_ID, HOUSE_DEVICE, house_slot
 from .shared import Shared
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    shared: Shared = hass.data[DOMAIN]["shared"]
+    shared: Shared = hass.data[DOMAIN_DATA]["shared"]
     entry.async_on_unload(
         house_slot(hass).offer(
             entry.entry_id, BINARY_SENSOR_DOMAIN, async_add_entities, lambda: PublicHolidaySensor(shared)

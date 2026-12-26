@@ -25,8 +25,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 
 from . import devices, presence, recurrence
-from .const import COPY_OF, DOMAIN, PREHEAT_LIMIT_MAX, PREHEAT_LIMIT_MIN, SIGNAL_UPDATED
-from .manager import MANUAL_HOLDS, Agenda
+from .const import COPY_OF, DOMAIN, DOMAIN_DATA, PREHEAT_LIMIT_MAX, PREHEAT_LIMIT_MIN, SIGNAL_UPDATED
+from .manager import MANUAL_HOLDS, Agenda, loaded_agendas
 from .migration import COLOR, upgrade_repeat
 from .shared import Shared
 
@@ -299,11 +299,11 @@ def _keep_actions(event: dict[str, Any], stored: dict[str, Any] | None) -> dict[
 
 
 def _agendas(hass: HomeAssistant) -> dict[str, Agenda]:
-    return hass.data[DOMAIN]["agendas"]
+    return loaded_agendas(hass)
 
 
 def _shared(hass: HomeAssistant) -> Shared:
-    return hass.data[DOMAIN]["shared"]
+    return hass.data[DOMAIN_DATA]["shared"]
 
 
 def _agenda(hass: HomeAssistant, entry_id: str) -> Agenda:

@@ -33,6 +33,7 @@ from .const import (
     CHECK_DELAY_S,
     CHECK_MOVING_TRIES,
     DOMAIN,
+    DOMAIN_DATA,
     EVENT_APPLIED,
     EVENT_FAILED,
     RADIO_GAP_S,
@@ -79,7 +80,7 @@ class RadioGate:
 
 
 def _radio(hass: HomeAssistant) -> RadioGate:
-    return hass.data[DOMAIN].setdefault("radio", RadioGate())
+    return hass.data[DOMAIN_DATA].setdefault("radio", RadioGate())
 
 
 @callback

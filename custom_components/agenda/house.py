@@ -18,7 +18,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
+from .const import DOMAIN, DOMAIN_DATA
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -109,4 +109,4 @@ class HouseSlot:
 
 
 def house_slot(hass: HomeAssistant) -> HouseSlot:
-    return hass.data[DOMAIN].setdefault("house_slot", HouseSlot(hass))
+    return hass.data[DOMAIN_DATA].setdefault("house_slot", HouseSlot(hass))

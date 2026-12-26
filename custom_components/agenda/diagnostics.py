@@ -56,7 +56,7 @@ def _state(hass: HomeAssistant, entity_id: str) -> dict[str, Any] | None:
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     integration = await async_get_integration(hass, DOMAIN)
     data: dict[str, Any] = {"agenda_version": str(integration.version), "home_assistant": HA_VERSION}
-    agenda: Agenda | None = hass.data.get(DOMAIN, {}).get("agendas", {}).get(entry.entry_id)
+    agenda: Agenda | None = getattr(entry, "runtime_data", None)
     if agenda is None:
         return {**data, "loaded": False}
     now = dt_util.utcnow()

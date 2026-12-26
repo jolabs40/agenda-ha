@@ -5,22 +5,23 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN, SwitchEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
+from .const import DOMAIN_DATA
 from .entity import AgendaEntity
 from .house import ABSENCE_ID, HOUSE_DEVICE, house_slot
-from .manager import Agenda
+from .manager import Agenda, AgendaConfigEntry
 from .shared import Shared
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    agenda: Agenda = hass.data[DOMAIN]["agendas"][entry.entry_id]
+async def async_setup_entry(
+    hass: HomeAssistant, entry: AgendaConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
+    agenda = entry.runtime_data
     async_add_entities([AgendaEnabledSwitch(agenda)])
-    shared: Shared = hass.data[DOMAIN]["shared"]
+    shared: Shared = hass.data[DOMAIN_DATA]["shared"]
     entry.async_on_unload(
         house_slot(hass).offer(entry.entry_id, SWITCH_DOMAIN, async_add_entities, lambda: AbsenceSwitch(shared))
     )

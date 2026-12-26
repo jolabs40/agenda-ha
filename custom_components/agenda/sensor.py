@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -15,13 +14,15 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import devices
 from .const import DOMAIN, SIGNAL_UPDATED
 from .entity import AgendaEntity
-from .manager import Agenda, wall
+from .manager import Agenda, AgendaConfigEntry, loaded_agendas, wall
 
 RATE_KEY = "heating_rate"
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    agenda: Agenda = hass.data[DOMAIN]["agendas"][entry.entry_id]
+async def async_setup_entry(
+    hass: HomeAssistant, entry: AgendaConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
+    agenda = entry.runtime_data
     async_add_entities([AgendaCurrentSensor(agenda), AgendaNextChangeSensor(agenda)])
     registry = er.async_get(hass)
     added = False
@@ -30,7 +31,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     def sync_rate_sensor(entry_id: str | None = None) -> None:
         """The kind of an agenda is chosen after it is created, and may change."""
         nonlocal added
-        if entry_id not in (None, agenda.entry_id) or entry.entry_id not in hass.data[DOMAIN]["agendas"]:
+        if entry_id not in (None, agenda.entry_id) or entry.entry_id not in loaded_agendas(hass):
             return
         if agenda.kind == devices.KIND_CLIMATE:
             if not added:

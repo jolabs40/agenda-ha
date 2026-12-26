@@ -5,19 +5,19 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceResponse
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
 from .entity import AgendaEntity
-from .manager import Agenda
+from .manager import Agenda, AgendaConfigEntry
 from .recurrence import Occurrence, winner
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    agenda: Agenda = hass.data[DOMAIN]["agendas"][entry.entry_id]
+async def async_setup_entry(
+    hass: HomeAssistant, entry: AgendaConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
+    agenda = entry.runtime_data
     async_add_entities([AgendaCalendar(agenda)])
 
 

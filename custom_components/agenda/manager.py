@@ -53,6 +53,7 @@ from .const import (
     CONDITION_WAIT,
     DEFAULT_SETTINGS,
     DOMAIN,
+    DOMAIN_DATA,
     KEEP_PAST,
     PALETTE,
     PREHEAT_LIMIT,
@@ -179,7 +180,7 @@ class Agenda:
 
     @property
     def shared(self) -> Shared:
-        return self.hass.data[DOMAIN]["shared"]
+        return self.hass.data[DOMAIN_DATA]["shared"]
 
     def event(self, event_id: str) -> dict[str, Any]:
         for event in self.events:
@@ -894,7 +895,7 @@ class Agenda:
         An edit seldom changes the calendar's state, so their state listener stays silent.
         """
         calendar = self.agenda_entities().get("calendar")
-        for other in self.hass.data[DOMAIN]["agendas"].values():
+        for other in loaded_agendas(self.hass).values():
             if other is not self and calendar in other.condition_calendars():
                 self.hass.async_create_background_task(
                     other.async_refresh_calendars(), f"{DOMAIN} {other.name} calendars"
@@ -1389,3 +1390,15 @@ class Agenda:
             else:
                 skipped.append(entry(occ, reason=CONDITIONS_UNMET))
         return found, skipped
+
+
+type AgendaConfigEntry = ConfigEntry[Agenda]
+
+
+def loaded_agendas(hass: HomeAssistant) -> dict[str, Agenda]:
+    """The agendas set up, by entry id."""
+    return {
+        entry.entry_id: entry.runtime_data
+        for entry in hass.config_entries.async_entries(DOMAIN)
+        if hasattr(entry, "runtime_data")
+    }

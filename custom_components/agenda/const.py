@@ -3,10 +3,29 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from typing import TYPE_CHECKING, NotRequired, TypedDict
+
+from homeassistant.util.hass_dict import HassKey
 
 from .devices import KIND_NONE
 
+if TYPE_CHECKING:
+    from .control import RadioGate
+    from .house import HouseSlot
+    from .shared import Shared
+
 DOMAIN = "agenda"
+
+
+class AgendaData(TypedDict):
+    """What all agendas share; each agenda is the runtime data of its config entry."""
+
+    shared: Shared
+    house_slot: NotRequired[HouseSlot]
+    radio: NotRequired[RadioGate]
+
+
+DOMAIN_DATA: HassKey[AgendaData] = HassKey(DOMAIN)
 
 # .storage/agenda.<entry_id>: one file per agenda
 STORAGE_VERSION = 1
