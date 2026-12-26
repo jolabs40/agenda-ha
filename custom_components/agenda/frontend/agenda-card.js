@@ -22,6 +22,7 @@
 //   buttons: false         # next view: no skip nor resume button (optional)
 //   days: 3                # week view: this many days from today (optional)
 //   hour_height: 24        # week view, in px (optional)
+//   skipped: false         # week view: no skipped events (optional)
 
 const int = (value, min, max) => {
   const n = Math.round(Number(value));
@@ -33,7 +34,7 @@ const lib = await import(`./agenda-lib.js${V}`);
 const views = await import(`./agenda-views.js${V}`);
 const { ownAwayHtml } = await import(`./agenda-absence.js${V}`);
 
-const { DAY, dayOf, esc, fmtDay, loadHaComponents, mondayOf, nowWall, wall, wallDate, wm, texts } = lib;
+const { DAY, dayOf, esc, firstWeekday, fmtDay, loadHaComponents, nowWall, wall, wallDate, weekStart, wm, texts } = lib;
 
 class AgendaCard extends HTMLElement {
   static getStubConfig() {
@@ -56,12 +57,14 @@ class AgendaCard extends HTMLElement {
 
   set hass(hass) {
     const first = !this._hass;
+    const moved = !first && firstWeekday(hass) !== firstWeekday(this._hass);
     this._hass = hass;
     this.T = texts(hass);
     if (first) {
       this._subscribe();
       this._load();
-    } else {
+    } else if (moved) this._load();
+    else {
       this.shadowRoot?.querySelectorAll("[data-live]").forEach((el) => {
         const a = this._data?.agendas.find((x) => x.entry_id === el.dataset.live);
         if (a) el.textContent = views.liveText(hass, a, this.T);
@@ -113,13 +116,14 @@ class AgendaCard extends HTMLElement {
     return [first, last];
   }
 
-  /** The week view: a whole week from Monday, or fewer days from today. */
+  /** The week view: a whole week, or fewer days from today. */
   _days() {
     return int(this._config.days ?? 7, 1, 7) ?? 7;
   }
 
   _firstDay(now) {
-    return this._config.view === "week" && this._days() === 7 ? mondayOf(now) : dayOf(now);
+    const whole = this._config.view === "week" && this._days() === 7;
+    return whole ? weekStart(now, firstWeekday(this._hass)) : dayOf(now);
   }
 
   _subscribe() {
@@ -238,7 +242,14 @@ class AgendaCard extends HTMLElement {
       if (c.view === "next") body = views.renderNext({ ...ctx, steer });
       else if (c.view === "week") {
         const hourH = int(c.hour_height, 12, 60) ?? 20;
-        body = `<div class="scroll">${views.renderWeek({ ...ctx, firstDay: this._firstDay(now), days: this._days(), hourH })}</div>`;
+        const week = {
+          ...ctx,
+          firstDay: this._firstDay(now),
+          days: this._days(),
+          hourH,
+          hideSkipped: c.skipped === false,
+        };
+        body = `<div class="scroll">${views.renderWeek(week)}</div>`;
       } else {
         const width = int(c.name_width, 40, 400);
         const height = int(c.row_height, 16, 120);
@@ -450,6 +461,7 @@ class AgendaCardEditor extends HTMLElement {
       week: [
         { name: "days", selector: number(1, 7) },
         { name: "hour_height", selector: number(12, 60) },
+        { name: "skipped", selector: { boolean: {} } },
       ],
       next: [{ name: "buttons", selector: { boolean: {} } }],
     }[view];
@@ -502,6 +514,7 @@ class AgendaCardEditor extends HTMLElement {
       buttons: T.card_buttons,
       days: T.card_days,
       hour_height: T.card_hour_height,
+      skipped: T.card_skipped,
     };
     this._form.computeLabel = (s) => (this._nameFields.includes(s) ? s.name : labels[s.name] || s.name);
     // shown unless turned off
@@ -513,6 +526,7 @@ class AgendaCardEditor extends HTMLElement {
       live: on("live"),
       curve: on("curve"),
       buttons: on("buttons"),
+      skipped: on("skipped"),
       names: { ...(c.names || {}) },
     };
   }
@@ -535,12 +549,12 @@ class AgendaCardEditor extends HTMLElement {
       if (v === "" || v == null || (Array.isArray(v) && !v.length) || empty) delete config[key];
     }
     // shown unless turned off: only false is written
-    for (const key of ["absence", "live", "curve", "buttons"]) if (config[key] !== false) delete config[key];
+    for (const key of ["absence", "live", "curve", "buttons", "skipped"]) if (config[key] !== false) delete config[key];
     // hidden unless turned on: only true is written
     if (config.icons !== true) delete config.icons;
     const only = {
       house: ["agendas", "group", "start_hour", "end_hour", "name_width", "row_height", "icons", "live", "curve"],
-      week: ["agenda", "days", "hour_height"],
+      week: ["agenda", "days", "hour_height", "skipped"],
       next: ["agendas", "group", "buttons"],
     };
     const view = config.view || "house";

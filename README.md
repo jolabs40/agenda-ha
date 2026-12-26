@@ -28,6 +28,10 @@ agenda goes back to its default state.
     day; the days a calendar takes out of a series show hatched.
     An event turned off (Event active, in its editor) shows faded and struck through, to be opened
     and turned back on; the block of an event with actions carries a small mark.
+    The eye above the hours hides all these skipped events, browser by browser; the List view
+    still has them.
+    The week starts on the First day of the week of your Home Assistant profile, in the Month view
+    too. Even and odd weeks, and every N weeks, still count from Monday.
   - Month: each day's events, with public and school holidays.
   - House: every agenda over one day, with what each device is doing now and, for thermostats, the
     measured temperature drawn under the setpoint. With several thermostats, the temperature is their
@@ -196,6 +200,10 @@ A thermostat that stops by itself is not changed by hand: Versatile Thermostat t
 for an open window, its auto start and stop or its central mode, and keeps what it was asked. The
 agenda goes by that request: it does not take the stop for a hand change, and still sends an Off
 due meanwhile.
+
+A timed preset of Versatile Thermostat, a boost for an hour for instance, is a change by hand that
+ends by itself. When it ends, the thermostat gets the agenda's state of that moment, even if the
+schedule changed meanwhile. A thermostat already set by hand before the timed preset stays so.
 
 Overrides change the schedule itself, until the time they show (`override_until` on the Now
 sensor): Skip to next applies the state of the next change at once (again: the one after), Apply
@@ -473,6 +481,7 @@ Every option is optional:
 | `buttons: false` | next | no Skip to next nor Resume button |
 | `days` | week | from 1 to 7; fewer than 7 starts today |
 | `hour_height` | week | height of an hour, in pixels |
+| `skipped: false` | week | no skipped events |
 
 ## Reporting a problem
 

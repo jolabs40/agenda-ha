@@ -99,6 +99,8 @@ UNDO_WINDOW_S = 600
 # a thermostat switched off by hand and back on gets the agenda's state after this delay:
 # whoever switched it on may be setting it too
 SWITCHED_ON_DELAY_S = 5
+# a Versatile Thermostat at the end of its timed preset settles before it gets the agenda's state
+TIMED_END_DELAY_S = 2
 
 # a device back after being unavailable settles before it gets its state
 AVAILABLE_DELAY_S = 10

@@ -16,12 +16,13 @@ const {
   dayOf,
   esc,
   longRange,
-  mondayOf,
+  firstWeekday,
   nowWall,
   textColor,
   wall,
   wallDate,
   weekday,
+  weekStart,
   wm,
   fmtDay,
   fmtRange,
@@ -74,6 +75,8 @@ class AgendaPanel extends HTMLElement {
     this._sideW = Number(prefs.side) || null; // null: the width of the stylesheet
     // the house view shows each agenda's icon in place of its name
     this._houseIcons = prefs.house_icons === true;
+    // the week view leaves out the skipped events
+    this._hideSkipped = prefs.hide_skipped === true;
     this._anchor = null; // day shown (wall minutes)
     this._data = null;
     this._occ = {};
@@ -100,6 +103,12 @@ class AgendaPanel extends HTMLElement {
     this.T = texts(hass);
     if (first) this._init();
     else this._live();
+    // the first day of the week, changed in the user's profile
+    const start = firstWeekday(hass);
+    if (start !== this._weekFrom) {
+      this._weekFrom = start;
+      if (this._data) this._loadOcc().then(() => this._renderAll());
+    }
     // a calendar added or removed meanwhile: the lists of other calendars follow
     const cals = Object.keys(hass.states)
       .filter((id) => id.startsWith("calendar."))
@@ -225,16 +234,16 @@ class AgendaPanel extends HTMLElement {
       const { start, weeks } = this._monthGrid();
       return [start, start + weeks * 7 * DAY];
     }
-    const first = mondayOf(this._anchor);
+    const first = weekStart(this._anchor, this._weekFrom);
     return [first, first + 7 * DAY];
   }
 
-  /** The month containing the anchor: its first day, and the Monday-based weeks covering it. */
+  /** The month containing the anchor: its first day, and the weeks covering it. */
   _monthGrid() {
     const d = new Date(this._anchor * 60000);
     const first = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 60000;
     const next = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / 60000;
-    const start = mondayOf(first);
+    const start = weekStart(first, this._weekFrom);
     return { first, month: d.getUTCMonth(), start, weeks: Math.ceil((next - start) / (7 * DAY)) };
   }
 
@@ -308,7 +317,15 @@ class AgendaPanel extends HTMLElement {
 
   _savePrefs() {
     const [hidden, calendars, folded] = [[...this._hidden], [...this._cals], [...this._folded]];
-    savePrefs({ view: this._opening, hidden, calendars, side: this._sideW, folded, house_icons: this._houseIcons });
+    savePrefs({
+      view: this._opening,
+      hidden,
+      calendars,
+      side: this._sideW,
+      folded,
+      house_icons: this._houseIcons,
+      hide_skipped: this._hideSkipped,
+    });
   }
 
   /** Calendars of Home Assistant that are not agendas: shown for information, never used. */
@@ -658,7 +675,15 @@ class AgendaPanel extends HTMLElement {
     };
     const scroll = box.querySelector(".card")?.scrollTop;
     if (this._view === "week") {
-      box.innerHTML = `<div class="card wk-card">${views.renderWeek({ ...ctx, firstDay: mondayOf(this._anchor), days: 7, hourH: this._hourHeight() })}</div>`;
+      const week = {
+        ...ctx,
+        firstDay: weekStart(this._anchor, this._weekFrom),
+        days: 7,
+        hourH: this._hourHeight(),
+        hideSkipped: this._hideSkipped,
+        skippedToggle: true,
+      };
+      box.innerHTML = `<div class="card wk-card">${views.renderWeek(week)}</div>`;
     } else if (this._view === "month") {
       const { start, weeks, month } = this._monthGrid();
       box.innerHTML = `<div class="card mo-card">${views.renderMonth({ ...ctx, firstDay: start, weeks, month })}</div>`;
@@ -796,6 +821,10 @@ class AgendaPanel extends HTMLElement {
       this._houseIcons = !this._houseIcons;
       this._savePrefs();
       this._renderContent();
+    } else if (hit("[data-hide-skipped]")) {
+      this._hideSkipped = !this._hideSkipped;
+      this._savePrefs();
+      this._renderContent();
     } else if (groups.groupClick(this, hit)) {
       // the line or the chip of a group
     } else if (hit("[data-check-all]")) {
@@ -922,7 +951,7 @@ class AgendaPanel extends HTMLElement {
    */
   async _copyDay(day) {
     if (!this._canEdit()) return;
-    const firstDay = mondayOf(this._anchor);
+    const firstDay = weekStart(this._anchor, this._weekFrom);
     const targets = await dialogs.copyDayDialog(this.dialogHost, { T: this.T, day, firstDay });
     if (!targets?.length) return;
     const iso = wallDate(day);

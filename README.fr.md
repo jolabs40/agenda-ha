@@ -32,6 +32,10 @@ Les captures sont en anglais ; l'interface s'affiche en français si Home Assist
     jour-là ; les jours qu'un calendrier retire d'une série apparaissent hachurés.
     Un événement désactivé (Événement actif, dans son éditeur) apparaît pâle et barré, pour
     l'ouvrir et le réactiver ; le bloc d'un événement qui a des actions porte une petite marque.
+    L'œil au-dessus des heures masque tous ces événements écartés, navigateur par navigateur ; la
+    vue Liste les garde.
+    La semaine commence le premier jour choisi dans votre profil Home Assistant, dans la vue Mois
+    aussi. Les semaines paires et impaires, et toutes les N semaines, se comptent toujours du lundi.
   - Mois : les événements de chaque jour, avec les jours fériés et les vacances scolaires.
   - Maison : tous les agendas sur une journée, avec ce que fait chaque appareil en ce moment et,
     pour les thermostats, la température mesurée tracée sous la consigne. Avec plusieurs
@@ -210,6 +214,11 @@ Un thermostat qui s'arrête de lui-même n'est pas réglé à la main : Versatil
 seul pour une fenêtre ouverte, son arrêt et relance automatique ou son mode central, et garde ce
 qu'on lui a demandé. L'agenda se fie à cette demande : il ne prend pas l'arrêt pour un réglage à
 la main, et envoie quand même un Arrêt prévu entre-temps.
+
+Un préréglage temporisé de Versatile Thermostat, un boost d'une heure par exemple, est un réglage à
+la main qui finit tout seul. À sa fin, le thermostat reprend l'état de l'agenda à ce moment-là,
+même si le planning a changé entre-temps. Un thermostat déjà réglé à la main avant ce préréglage le
+reste.
 
 Les dérogations changent le planning lui-même, jusqu'à l'heure qu'elles affichent
 (`override_until` sur le capteur En ce moment) : Passer au suivant applique tout de suite l'état
@@ -505,6 +514,7 @@ Toutes les options sont facultatives :
 | `buttons: false` | next | sans les boutons Passer au suivant et Reprendre |
 | `days` | week | de 1 à 7 ; moins de 7 commence aujourd'hui |
 | `hour_height` | week | hauteur d'une heure, en pixels |
+| `skipped: false` | week | sans les événements écartés |
 
 ## Signaler un problème
 

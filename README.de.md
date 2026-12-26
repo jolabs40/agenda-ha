@@ -34,6 +34,10 @@ auf Deutsch eingestellt ist.
     Ein ausgeschalteter Termin (Termin aktiv, in seinem Editor) erscheint blass und
     durchgestrichen, um ihn zu öffnen und wieder einzuschalten; der Block eines Termins mit
     Aktionen trägt ein kleines Zeichen.
+    Das Auge über den Stunden blendet alle diese ausgelassenen Termine aus, Browser für Browser; die
+    Ansicht Liste behält sie.
+    Die Woche beginnt am ersten Wochentag Ihres Home-Assistant-Profils, auch in der Ansicht Monat.
+    Gerade und ungerade Wochen sowie alle N Wochen zählen weiterhin ab Montag.
   - Monat: die Termine jedes Tages, mit Feiertagen und Schulferien.
   - Haus: alle Agenden über einen Tag, mit dem, was jedes Gerät gerade tut, und bei Thermostaten
     der gemessenen Temperatur unter dem Sollwert. Die Schaltfläche über den Namen setzt das Symbol
@@ -192,6 +196,11 @@ schaltet sich bei offenem Fenster, durch sein automatisches Starten und Stoppen 
 zentralen Modus selbst ab und behält, was von ihm verlangt wurde. Die Agenda richtet sich nach
 dieser Anforderung: Sie hält den Stopp nicht für eine Änderung von Hand und sendet ein
 zwischenzeitlich fälliges Aus trotzdem.
+
+Ein zeitlich begrenzter Modus von Versatile Thermostat, etwa ein Boost für eine Stunde, ist eine
+Änderung von Hand, die von selbst endet. Danach bekommt das Thermostat den Zustand, den die Agenda
+in diesem Moment vorsieht, auch wenn sich der Zeitplan inzwischen geändert hat. Ein Thermostat, das
+schon vorher von Hand eingestellt war, bleibt so.
 
 Abweichungen ändern den Zeitplan selbst, bis zu der Uhrzeit, die sie anzeigen (`override_until`
 am Sensor Jetzt): Zum Nächsten wendet den Zustand des nächsten Wechsels sofort an (noch einmal:
@@ -474,6 +483,7 @@ Alle Optionen sind optional:
 | `buttons: false` | next | ohne die Knöpfe Zum Nächsten und Fortsetzen |
 | `days` | week | von 1 bis 7; weniger als 7 beginnt heute |
 | `hour_height` | week | Höhe einer Stunde, in Pixeln |
+| `skipped: false` | week | ohne die ausgelassenen Termine |
 
 ## Ein Problem melden
 

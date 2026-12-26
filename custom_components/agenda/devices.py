@@ -160,6 +160,15 @@ def asked(entity_id: str, current: str, attributes: Mapping[str, Any]) -> tuple[
     return str(request["hvac_mode"]), view
 
 
+def timed_preset(attributes: Mapping[str, Any]) -> bool:
+    """Whether a Versatile Thermostat runs a timed preset (or a change by hand with an end).
+
+    When it ends, it goes back to what it was asked at the start.
+    """
+    manager = attributes.get("timed_preset_manager")
+    return isinstance(manager, Mapping) and bool(manager.get("is_active"))
+
+
 def _switch_on(
     current: str, attributes: Mapping[str, Any], wanted: Mapping[str, Any], last_mode: str | None
 ) -> Call | None:

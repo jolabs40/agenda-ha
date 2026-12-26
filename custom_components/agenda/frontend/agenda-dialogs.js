@@ -8,6 +8,7 @@ const {
   dayOf,
   calendarName,
   esc,
+  firstWeekday,
   fmtDay,
   friendlyName,
   areaName,
@@ -20,6 +21,7 @@ const {
   wallDate,
   wallTime,
   weekday,
+  weekOrder,
   wm,
 } = await import(`./agenda-lib.js${V}`);
 
@@ -660,7 +662,12 @@ export function eventEditor(host, opts) {
         </div>
         ${
           r.freq === "weekly"
-            ? `<div class="days">${T.weekdays_short.map((d, i) => `<button class="day ${wds.includes(i) ? "on" : ""}" data-wd="${i}" title="${esc(T.weekdays_long[i])}">${esc(d)}</button>`).join("")}</div>`
+            ? `<div class="days">${weekOrder([0, 1, 2, 3, 4, 5, 6], firstWeekday(hass))
+                .map(
+                  (i) =>
+                    `<button class="day ${wds.includes(i) ? "on" : ""}" data-wd="${i}" title="${esc(T.weekdays_long[i])}">${esc(T.weekdays_short[i])}</button>`,
+                )
+                .join("")}</div>`
             : ""
         }
         ${

@@ -34,6 +34,10 @@ Assistant in het Nederlands staat.
     Een uitgeschakelde gebeurtenis (Gebeurtenis actief, in haar editor) verschijnt bleek en
     doorgestreept, om haar te openen en weer in te schakelen; het blok van een gebeurtenis met
     acties draagt een klein teken.
+    Het oog boven de uren verbergt al deze overgeslagen gebeurtenissen, browser per browser; de
+    weergave Lijst houdt ze.
+    De week begint op de eerste dag van de week in je Home Assistant-profiel, ook in de weergave
+    Maand. Even en oneven weken, en elke N weken, tellen nog steeds vanaf maandag.
   - Maand: de gebeurtenissen van elke dag, met feestdagen en schoolvakanties.
   - Huis: alle agenda's over één dag, met wat elk apparaat nu doet en, bij thermostaten, de
     gemeten temperatuur onder de instelwaarde. De knop boven de namen zet het pictogram van elke
@@ -195,6 +199,11 @@ Een thermostaat die zichzelf uitschakelt, is niet met de hand gewijzigd: Versati
 schakelt zichzelf uit bij een open raam, door zijn automatisch starten en stoppen of zijn
 centrale modus, en onthoudt wat er gevraagd is. De agenda gaat uit van dat verzoek: hij ziet de
 stop niet als een wijziging met de hand, en stuurt een Uit dat intussen valt toch.
+
+Een tijdelijke modus van Versatile Thermostat, bijvoorbeeld een boost van een uur, is een wijziging
+met de hand die vanzelf eindigt. Daarna krijgt de thermostaat de toestand die de agenda op dat
+moment wil, ook als het schema intussen is veranderd. Een thermostaat die al eerder met de hand was
+ingesteld, blijft zo.
 
 Afwijkingen veranderen het schema zelf, tot de tijd die ze tonen (`override_until` op de sensor
 Nu): Naar de volgende past de toestand van de volgende wissel meteen toe (nog eens: die daarna),
@@ -474,6 +483,7 @@ Alle opties zijn optioneel:
 | `buttons: false` | next | zonder de knoppen Naar de volgende en Hervatten |
 | `days` | week | van 1 tot 7; minder dan 7 begint vandaag |
 | `hour_height` | week | hoogte van een uur, in pixels |
+| `skipped: false` | week | zonder de overgeslagen gebeurtenissen |
 
 ## Een probleem melden
 

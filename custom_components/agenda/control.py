@@ -38,6 +38,7 @@ from .const import (
     EVENT_FAILED,
     RADIO_GAP_S,
     SWITCHED_ON_DELAY_S,
+    TIMED_END_DELAY_S,
     UNAVAILABLE_WARN_S,
     UNDO_DELAY_S,
     UNDO_MAX,
@@ -111,6 +112,9 @@ class Control:
         # thermostats whose change by hand was switching them off, with their setpoint then:
         # switched back on as they were, they take the agenda's state again
         self._switched_off: dict[str, tuple[Any, ...]] = {}
+        # Versatile Thermostats in a timed preset begun while they followed the agenda, with the
+        # state they followed: at its end they put it back, though the agenda may want another
+        self._timed: dict[str, dict[str, Any]] = {}
         self._own: deque[str] = deque(maxlen=OWN_CONTEXTS)
         # when each device changed by hand was last put back (setting undo)
         self._undone: dict[str, list[float]] = {}
@@ -148,6 +152,7 @@ class Control:
         self.touched &= linked
         self.holds = {e: until for e, until in self.holds.items() if e in linked}
         self._switched_off = {e: setpoint for e, setpoint in self._switched_off.items() if e in linked}
+        self._timed = {e: wanted for e, wanted in self._timed.items() if e in linked}
         self._undone = {e: times for e, times in self._undone.items() if e in linked}
         for entity_id in linked:
             state = self.hass.states.get(entity_id)
@@ -160,7 +165,7 @@ class Control:
     def rename(self, old: str, new: str) -> bool:
         """An entity got a new id: what is kept about it goes with it. track() follows."""
         changed = False
-        for kept in (self.applied, self.holds, self.last_mode, self._switched_off, self._undone):
+        for kept in (self.applied, self.holds, self.last_mode, self._switched_off, self._undone, self._timed):
             changed |= rename.in_keys(kept, old, new)
         changed |= rename.in_set(self.waiting, old, new)
         changed |= rename.in_set(self.touched, old, new)
@@ -241,6 +246,22 @@ class Control:
             self._later(entity_id, AVAILABLE_DELAY_S, self._async_back)
             return
         wanted = self.applied.get(entity_id)
+        followed = self._timed.get(entity_id)
+        if followed is not None and not devices.timed_preset(new.attributes):
+            del self._timed[entity_id]
+            if not self.own(new.context) and devices.reached(entity_id, new.state, new.attributes, followed):
+                self.note(entity_id, "timed preset over", shown=_shown(new))
+                self._later(entity_id, TIMED_END_DELAY_S, self._async_timed_end)
+                return
+        elif (
+            devices.timed_preset(new.attributes)
+            and not (old is not None and devices.timed_preset(old.attributes))
+            and wanted is not None
+            and old is not None
+            and not self.held(entity_id)
+            and devices.reached(entity_id, old.state, old.attributes, wanted)
+        ):
+            self._timed[entity_id] = copy.deepcopy(wanted)
         if (
             wanted is not None
             and old is not None
@@ -455,6 +476,30 @@ class Control:
             self.note(entity_id, "switched on by hand", shown=_shown(state))
             _LOGGER.info("Agenda %s: %s switched on by hand, back to the agenda", agenda.name, entity_id)
             agenda.manual_end(entity_id)
+            await self.async_apply(entity_id, wanted, "manual_end", occ)
+
+    async def _async_timed_end(self, entity_id: str) -> None:
+        """The timed preset of a thermostat that followed the agenda is over: the agenda's
+        state of now, not the one it had when the timed preset began."""
+        agenda = self.agenda
+        async with agenda.run_lock:
+            state = self.hass.states.get(entity_id)
+            if state is None or devices.unavailable(state.state, state.attributes):
+                return
+            if devices.timed_preset(state.attributes):
+                return
+            wanted, occ = agenda.desired()
+            if (
+                not agenda.enabled
+                or entity_id not in agenda.linked
+                or wanted is None
+                or not devices.accepts(agenda.kind, wanted)
+            ):
+                return
+            agenda.manual_end(entity_id)
+            if devices.reached(entity_id, state.state, state.attributes, wanted):
+                return
+            _LOGGER.info("Agenda %s: timed preset of %s over, back to the agenda", agenda.name, entity_id)
             await self.async_apply(entity_id, wanted, "manual_end", occ)
 
     async def _async_check(

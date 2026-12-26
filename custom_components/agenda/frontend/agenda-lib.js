@@ -96,7 +96,33 @@ export function wall(m) {
 
 export const dayOf = (m) => Math.floor(m / DAY) * DAY;
 export const weekday = (m) => (new Date(m * 60000).getUTCDay() + 6) % 7; // Monday = 0
-export const mondayOf = (m) => dayOf(m) - weekday(m) * DAY;
+
+const WEEK_DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+// for browsers that do not tell the first day of a language
+const FROM_SUNDAY = ["BR", "CA", "HK", "ID", "IL", "IN", "JP", "KR", "MX", "PT", "TH", "TW", "US", "ZA"];
+const FROM_SATURDAY = ["AE", "AF", "DZ", "EG", "IR"];
+
+/** The first day of the week in the user's Home Assistant profile (Monday = 0), by default the
+ *  one of their language. */
+export function firstWeekday(hass) {
+  const set = WEEK_DAYS.indexOf(hass?.locale?.first_weekday);
+  if (set >= 0) return set;
+  try {
+    const locale = new Intl.Locale(hass?.locale?.language || hass?.language || "en");
+    const info = locale.getWeekInfo?.() || locale.weekInfo;
+    if (info) return (info.firstDay + 6) % 7;
+    const { region } = locale.maximize();
+    return FROM_SUNDAY.includes(region) ? 6 : FROM_SATURDAY.includes(region) ? 5 : 0;
+  } catch (_e) {
+    return 0;
+  }
+}
+
+/** The first day of the week containing `m`, for weeks that start on `first` (Monday = 0). */
+export const weekStart = (m, first) => dayOf(m) - ((weekday(m) - first + 7) % 7) * DAY;
+
+/** Weekdays (Monday = 0) in the order of a week that starts on `first`. */
+export const weekOrder = (days, first) => [...days].sort((a, b) => ((a - first + 7) % 7) - ((b - first + 7) % 7));
 
 /** Wall minutes "now" in Home Assistant's time zone. */
 export function nowWall(timeZone) {
@@ -396,7 +422,10 @@ export function repeatSummary(event, T, hass) {
       if (days.length === 7) list = T.every_day;
       else if (days.join() === "0,1,2,3,4") list = T.mon_fri;
       else if (days.join() === "5,6") list = T.weekend;
-      else list = days.map((d) => T.weekdays_long[d]).join(", ");
+      else
+        list = weekOrder(days, firstWeekday(hass))
+          .map((d) => T.weekdays_long[d])
+          .join(", ");
       text = n === 1 ? list : `${T.every_n_weeks(n)} : ${list}`;
       break;
     }

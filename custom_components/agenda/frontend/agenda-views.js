@@ -93,7 +93,8 @@ export function fitLabels(root) {
 
 /**
  * ctx: { hass, T, agendas, allAgendas, occ: {entry_id: [occ]}, skipped: {entry_id: [occ with reason]},
- *        holidays: {day: name}, vacation: {day: name}, firstDay, days, now, hourH, editable }
+ *        holidays: {day: name}, vacation: {day: name}, firstDay, days, now, hourH, editable,
+ *        hideSkipped, skippedToggle }
  * allAgendas names the agendas used as condition calendars, shown or not.
  */
 export function renderWeek(ctx) {
@@ -126,7 +127,7 @@ export function renderWeek(ctx) {
     const byId = Object.fromEntries(agenda.events.map((e) => [e.id, e]));
     for (const [occs, into] of [
       [ctx.occ[agenda.entry_id], perDay],
-      [ctx.skipped?.[agenda.entry_id], ghosts],
+      [ctx.hideSkipped ? [] : ctx.skipped?.[agenda.entry_id], ghosts],
     ]) {
       const split = splitByDay(occs || [], firstDay, days);
       for (const d of dayList) {
@@ -325,8 +326,14 @@ export function renderWeek(ctx) {
     })
     .join("");
 
+  // the panel's switch; a card has its option instead
+  const label = ctx.hideSkipped ? T.show_skipped : T.hide_skipped;
+  const toggle = ctx.skippedToggle
+    ? `<button class="wk-skip" data-hide-skipped title="${esc(label)}" aria-label="${esc(label)}">
+        <ha-icon icon="${ctx.hideSkipped ? "mdi:eye-off-outline" : "mdi:eye-outline"}"></ha-icon></button>`
+    : "";
   return `<div class="wk" style="--hour-h:${hourH}px;--days:${days}">
-    <div class="wk-head"><div class="wk-corner"></div>${head}</div>
+    <div class="wk-head"><div class="wk-corner">${toggle}</div>${head}</div>
     <div class="wk-body">
       <div class="wk-hours">${hours}</div>
       <div class="wk-cols">${cols}</div>
@@ -742,6 +749,11 @@ export const VIEW_STYLES = `
   .wk-day.vacation { box-shadow: inset 0 -3px 0 var(--agenda-vacation); }
   .wk-vac { font-size: 10px; line-height: 1.2; color: var(--agenda-vacation); max-width: calc(100% - 6px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wk-body { display: grid; grid-template-columns: var(--gutter) 1fr; position: relative; }
+  .wk-corner { display: grid; place-items: center; }
+  .wk-skip { width: 32px; height: 32px; padding: 0; border: none; border-radius: 50%; background: none; color: var(--secondary-text-color);
+    cursor: pointer; display: grid; place-items: center; }
+  .wk-skip:hover { background: var(--agenda-hover); }
+  .wk-skip ha-icon { --mdc-icon-size: 18px; }
   .wk-hours .wk-h { height: var(--hour-h); position: relative; }
   .wk-hours .wk-h span { position: absolute; top: -7px; right: 6px; font-size: 10.5px; color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
   .wk-cols { display: grid; grid-template-columns: repeat(var(--days), 1fr); height: calc(var(--hour-h) * 24); }
