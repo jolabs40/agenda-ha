@@ -749,14 +749,15 @@ export const VIEW_STYLES = `
   .wk-day.vacation { box-shadow: inset 0 -3px 0 var(--agenda-vacation); }
   .wk-vac { font-size: 10px; line-height: 1.2; color: var(--agenda-vacation); max-width: calc(100% - 6px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wk-body { display: grid; grid-template-columns: var(--gutter) 1fr; position: relative; }
-  .wk-corner { display: grid; place-items: center; }
+  .wk-corner { display: grid; place-items: center; position: sticky; left: 0; z-index: 1; background: var(--card-background-color); }
+  .wk-hours { position: sticky; left: 0; z-index: 10; background: var(--card-background-color); }
   .wk-skip { width: 32px; height: 32px; padding: 0; border: none; border-radius: 50%; background: none; color: var(--secondary-text-color);
     cursor: pointer; display: grid; place-items: center; }
   .wk-skip:hover { background: var(--agenda-hover); }
   .wk-skip ha-icon { --mdc-icon-size: 18px; }
   .wk-hours .wk-h { height: var(--hour-h); position: relative; }
   .wk-hours .wk-h span { position: absolute; top: -7px; right: 6px; font-size: 10.5px; color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
-  .wk-cols { display: grid; grid-template-columns: repeat(var(--days), 1fr); height: calc(var(--hour-h) * 24); }
+  .wk-cols { isolation: isolate; display: grid; grid-template-columns: repeat(var(--days), 1fr); height: calc(var(--hour-h) * 24); }
   .wk-col { position: relative; border-left: 1px solid var(--divider-color);
     background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--hour-h) - 1px), var(--agenda-line) calc(var(--hour-h) - 1px), var(--agenda-line) var(--hour-h));
     cursor: copy; }
