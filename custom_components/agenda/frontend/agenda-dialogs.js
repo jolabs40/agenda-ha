@@ -673,7 +673,8 @@ export function eventEditor(host, opts) {
         ${
           r.freq !== "none"
             ? `<div class="row pairs">
-                <label class="fld sm"><span>${esc(T.until)}</span><input type="date" class="inp" data-r="until" value="${r.until || ""}"></label>
+                <label class="fld sm"><span>${esc(T.until)}</span><div class="clearable"><input type="date" class="inp" data-r="until" value="${r.until || ""}">
+                  <button type="button" class="ic" data-no-until ${r.until ? "" : "hidden"} title="${esc(T.no_until)}" aria-label="${esc(T.no_until)}"><ha-icon icon="mdi:close"></ha-icon></button></div></label>
                 <label class="fld sm"><span>${esc(T.holidays)}</span><select class="inp" data-r="holidays">
                   ${["ignore", "exclude", "only"].map((h) => `<option value="${h}" ${r.holidays === h ? "selected" : ""}>${esc(T[`holidays_${h}`])}</option>`).join("")}
                 </select></label>
@@ -700,10 +701,18 @@ export function eventEditor(host, opts) {
                 }</div>`
             : ""
         }</div>`;
+      // the date picker of some tablets cannot empty the field
+      const noUntil = sec.querySelector("[data-no-until]");
+      noUntil?.addEventListener("click", () => {
+        const inp = sec.querySelector('[data-r="until"]');
+        inp.value = "";
+        inp.dispatchEvent(new Event("change", { bubbles: true }));
+      });
       sec.querySelectorAll("[data-r]").forEach((inp) =>
         inp.addEventListener("change", () => {
           const k = inp.dataset.r;
           setRepeat(r, k, inp.value);
+          if (k === "until") noUntil.hidden = !r.until;
           if (k === "freq") {
             if (r.freq === "weekly" && !r.weekdays.length) r.weekdays = [curDay];
             sections.repeat();

@@ -25,7 +25,8 @@ agenda goes back to its default state.
     make it longer. Moving a repeated event asks whether it applies to that day or the whole series.
     On a touch screen, a long press picks a block up. A day can be copied to other days of the week.
     A block names the calendars its event depends on, and outlines the one that makes it run that
-    day; the days a calendar takes out of a series show hatched.
+    day; the days a calendar takes out of a series show hatched, with the state that applies
+    instead: another event's, or the one outside events.
     An event turned off (Event active, in its editor) shows faded and struck through, to be opened
     and turned back on; the block of an event with actions carries a small mark.
     The eye above the hours hides all these skipped events, browser by browser; the List view

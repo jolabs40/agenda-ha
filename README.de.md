@@ -30,7 +30,8 @@ auf Deutsch eingestellt ist.
     zwischen nur diesem Tag und der ganzen Serie. Auf einem Touchscreen hebt ein langes Drücken den
     Block an. Ein Tag lässt sich auf andere Tage der Woche kopieren.
     Ein Block nennt die Kalender, von denen sein Termin abhängt, und umrandet den, der ihn an diesem
-    Tag auslöst; Tage, die ein Kalender aus einer Serie nimmt, erscheinen schraffiert.
+    Tag auslöst; Tage, die ein Kalender aus einer Serie nimmt, erscheinen schraffiert, mit dem
+    Zustand, der stattdessen gilt: dem eines anderen Termins oder dem außerhalb der Termine.
     Ein ausgeschalteter Termin (Termin aktiv, in seinem Editor) erscheint blass und
     durchgestrichen, um ihn zu öffnen und wieder einzuschalten; der Block eines Termins mit
     Aktionen trägt ein kleines Zeichen.

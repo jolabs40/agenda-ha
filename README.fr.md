@@ -29,7 +29,8 @@ Les captures sont en anglais ; l'interface s'affiche en français si Home Assist
     jour seulement et toute la série. Sur un écran tactile, un appui long saisit le bloc. Une
     journée se copie vers d'autres jours de la semaine.
     Un bloc nomme les calendriers dont dépend son événement et entoure celui qui le déclenche ce
-    jour-là ; les jours qu'un calendrier retire d'une série apparaissent hachurés.
+    jour-là ; les jours qu'un calendrier retire d'une série apparaissent hachurés, avec l'état qui
+    s'applique à la place : celui d'un autre événement, ou l'état hors événement.
     Un événement désactivé (Événement actif, dans son éditeur) apparaît pâle et barré, pour
     l'ouvrir et le réactiver ; le bloc d'un événement qui a des actions porte une petite marque.
     L'œil au-dessus des heures masque tous ces événements écartés, navigateur par navigateur ; la

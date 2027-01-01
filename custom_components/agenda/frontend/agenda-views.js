@@ -17,6 +17,7 @@ const {
   repeatSummary,
   splitByDay,
   stack,
+  statesInstead,
   textColor,
   longRange,
   timeSummary,
@@ -241,6 +242,18 @@ export function renderWeek(ctx) {
   const mainLabel = (agenda, event) =>
     hasStates(agenda) && event.state ? stateLabel(hass, agenda, event.state, T) : eventLabel(hass, agenda, event, T);
 
+  // what runs in place of a skipped event, each state once when it changes meanwhile
+  const insteadText = (agenda, event, from, to) => {
+    if (!hasStates(agenda) || !event.state) return "";
+    const labels = statesInstead(agenda, ctx.occ[agenda.entry_id] || [], from, to).map((st) =>
+      stateLabel(hass, agenda, st, T),
+    );
+    return labels
+      .filter((label, i) => label !== labels[i - 1])
+      .map((label) => ` \u2192 ${label}`)
+      .join("");
+  };
+
   const cols = dayList
     .map((d) => {
       let html = "";
@@ -256,8 +269,11 @@ export function renderWeek(ctx) {
         for (const seg of effectiveTimeline(single, occs, d, d + DAY, true)) {
           if (seg.occ) continue;
           const h = seg.to - seg.from;
+          const at = seg.from - d;
+          // a skipped event drawn there tells the state itself
+          const told = ghosts[d].some((g) => g.from < at + 45 && g.to > at);
           html += `<div class="gap" style="top:${pct(seg.from - d)};height:${pct(h)};--c:${esc(color)}" data-gap-day="${d}">
-            ${h >= 45 ? `<span>${esc(label)}</span>` : ""}</div>`;
+            ${h >= 45 && !told ? `<span>${esc(label)}</span>` : ""}</div>`;
         }
       }
       for (const g of ghosts[d]) {
@@ -272,7 +288,7 @@ export function renderWeek(ctx) {
         const ids = (only || r.calendar_mode !== "only" ? r.calendars : r.except_calendars) || [];
         const why =
           unmet || off ? "" : `${only ? T.calendar_only : T.calendar_exclude} (${ids.map(nameOf).join(", ")})`;
-        const sub = off ? T.event_off : unmet ? T.conditions_unmet : T.skipped;
+        const sub = ghostText(occ) + insteadText(agenda, event, d + g.from, d + g.to);
         const tip = [single ? "" : agenda.name, eventLabel(hass, agenda, event, T), timeOf(occ), sub, why];
         const short = (h / 60) * hourH < 40;
         const cond = short ? "" : condHtml(event, occ);
@@ -787,7 +803,7 @@ export const VIEW_STYLES = `
   .gap { position: absolute; left: 2px; right: 2px; border-radius: 6px; box-sizing: border-box;
     background: color-mix(in srgb, var(--c) 16%, transparent); border: 1px dashed color-mix(in srgb, var(--c) 55%, transparent);
     pointer-events: none; }
-  .gap span { display: block; padding: 3px 6px; font-size: 11px; font-weight: 600; color: color-mix(in srgb, var(--c) 60%, var(--primary-text-color)); }
+  .gap span { display: block; box-sizing: border-box; width: fit-content; max-width: calc(100% - 4px); overflow: hidden; text-overflow: ellipsis; padding: 3px 6px; font-size: 11px; font-weight: 600; color: color-mix(in srgb, var(--c) 60%, var(--primary-text-color)); }
   .early { position: absolute; left: 2px; right: 2px; box-sizing: border-box; border-radius: 6px; z-index: 6; pointer-events: none;
     background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 45%, transparent) 0 5px, color-mix(in srgb, var(--c) 12%, transparent) 5px 10px);
     border: 1px solid color-mix(in srgb, var(--c) 70%, transparent); }

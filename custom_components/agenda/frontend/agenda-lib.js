@@ -380,6 +380,16 @@ export function effectiveTimeline(agenda, occs, from, to, withState) {
   return out;
 }
 
+/** The states an agenda applies over [from, to) in place of a skipped event, in order. None when
+ *  part of it has no state, since the devices then stay as they are, or when the agenda is off. */
+export function statesInstead(agenda, occs, from, to) {
+  if (!agenda.enabled) return [];
+  const states = effectiveTimeline(agenda, occs, from, to, true).map(
+    (seg) => (seg.occ ? seg.event.state : agenda.settings.default_state) ?? null,
+  );
+  return states.includes(null) ? [] : states;
+}
+
 /** The group of an agenda, "" when it has none. */
 export const groupOf = (agenda) => agenda.settings?.group || "";
 

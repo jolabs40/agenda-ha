@@ -30,7 +30,8 @@ Assistant in het Nederlands staat.
     tussen alleen deze dag en de hele reeks. Op een aanraakscherm pakt lang drukken het blok op.
     Een dag kun je naar andere dagen van de week kopiëren.
     Een blok noemt de kalenders waarvan zijn gebeurtenis afhangt, en omlijnt degene die hem die dag
-    laat lopen; dagen die een kalender uit een reeks haalt, verschijnen gearceerd.
+    laat lopen; dagen die een kalender uit een reeks haalt, verschijnen gearceerd, met de toestand
+    die in plaats daarvan geldt: die van een andere gebeurtenis, of die buiten gebeurtenissen.
     Een uitgeschakelde gebeurtenis (Gebeurtenis actief, in haar editor) verschijnt bleek en
     doorgestreept, om haar te openen en weer in te schakelen; het blok van een gebeurtenis met
     acties draagt een klein teken.

@@ -42,6 +42,9 @@ export const DIALOG_STYLES = `
   .row.bounds { align-items: flex-start; }
   .row.pairs > .fld.sm { min-width: 200px; }
   .row.pairs select.inp { width: 100%; min-width: 0; }
+  .clearable { display: flex; align-items: center; gap: 2px; }
+  .clearable .inp { flex: 1; min-width: 0; }
+  .clearable .ic { flex: none; }
   .fld.date { flex: 0 1 220px; }
   .fld.bound { min-width: 230px; }
   .pill .pill-text { width: 92px; padding: 2px 8px; font-size: 12.5px; margin: 0 2px 0 6px; height: auto; }
